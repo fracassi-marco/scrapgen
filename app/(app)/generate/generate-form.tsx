@@ -184,6 +184,9 @@ export function GenerateForm({
                     <option key={scrap.id} value={scrap.id}>
                       {scrap.name}
                       {scrap.color ? ` — ${scrap.color}` : ""}
+                      {scrap.status === "available"
+                        ? ""
+                        : ` (${t(`scraps.status.${scrap.status}`)})`}
                     </option>
                   ))}
                 </Select>

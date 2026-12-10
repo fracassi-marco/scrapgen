@@ -47,6 +47,7 @@ export default async function GeneratePage({
     id: scrap.id,
     name: scrap.name,
     color: scrap.color,
+    status: scrap.status,
     imageKey: scrap.imageKey,
   }));
 

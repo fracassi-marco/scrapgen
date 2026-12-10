@@ -44,6 +44,19 @@ export class PrismaGenerationRepository implements GenerationRepository {
     });
   }
 
+  async isImageReferenced(imageKey: string, userId: string): Promise<boolean> {
+    const count = await this.prisma.generation.count({
+      where: {
+        userId,
+        OR: [
+          { creationImageKey: imageKey },
+          { components: { some: { scrapImageKey: imageKey } } },
+        ],
+      },
+    });
+    return count > 0;
+  }
+
   async listByUser(userId: string): Promise<readonly Generation[]> {
     const rows = await this.prisma.generation.findMany({
       where: { userId },

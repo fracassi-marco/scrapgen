@@ -37,7 +37,10 @@ describe("createCreationUseCase", () => {
       name: "  Zip pouch ",
       description: "Small pouch",
       photo: imageUpload({ contentType: "image/png", filename: "pouch.png" }),
-      components: [{ name: "Body" }, { name: "Closure" }],
+      components: [
+        { name: "Body", location: "the large lower part" },
+        { name: "Closure", location: "the flap on top" },
+      ],
     });
 
     assert.equal(creation.name, "Zip pouch");
@@ -48,6 +51,31 @@ describe("createCreationUseCase", () => {
     assert.equal(creations.items.length, 1);
     assert.deepEqual(logger.messages("info"), ["creation created"]);
     assert.equal(logger.entries[0]?.context.creationId, creation.id);
+  });
+
+  it("saves the fabrics and accessories needed", async () => {
+    const { creations, useCase } = setup();
+
+    const creation = await useCase({
+      actor: user,
+      name: "Pouch",
+      description: "",
+      photo: imageUpload(),
+      components: [{ name: "Body" }],
+      materials: [
+        { name: "Main fabric", quantity: 5, unit: "m2" },
+        { name: "Lining", quantity: 3, unit: "m2" },
+        { name: "Buttons", quantity: 3, unit: "pcs" },
+        { name: "Hooks", quantity: 2, unit: "pcs" },
+      ],
+    });
+
+    assert.equal(creation.materials.length, 4);
+    assert.equal(creations.items[0]?.materials[3]?.name, "Hooks");
+    assert.equal(
+      new Set(creation.materials.map((material) => material.id)).size,
+      4,
+    );
   });
 
   it("rejects an empty component list before uploading", async () => {

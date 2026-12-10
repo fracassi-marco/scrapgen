@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { ValidationError } from "../../domain/shared/errors.ts";
+import { isScrapStatus, type ScrapStatus } from "../../domain/scrap/scrap.ts";
 import type { ImageUpload } from "../../domain/shared/ports.ts";
 import {
   firstIssueError,
@@ -23,14 +25,25 @@ const scrapSchema = z.object({
     .max(80, "scrap.colorTooLong"),
 });
 
-export type ScrapForm = Readonly<{
+export type ScrapDetailsForm = Readonly<{
   name: string;
   description: string;
   color: string;
-  photo: ImageUpload;
+  status: ScrapStatus;
 }>;
 
+export type ScrapForm = ScrapDetailsForm &
+  Readonly<{
+    photo: ImageUpload;
+  }>;
+
 export async function parseScrapForm(formData: FormData): Promise<ScrapForm> {
+  const details = parseScrapUpdateForm(formData);
+  const photo = await readImageField(formData, "photo", "scrap");
+  return { ...details, photo };
+}
+
+export function parseScrapUpdateForm(formData: FormData): ScrapDetailsForm {
   const parsed = scrapSchema.safeParse({
     name: readString(formData, "name"),
     description: readString(formData, "description"),
@@ -41,12 +54,18 @@ export async function parseScrapForm(formData: FormData): Promise<ScrapForm> {
     throw firstIssueError(parsed);
   }
 
-  const photo = await readImageField(formData, "photo", "scrap");
+  const status = readString(formData, "status") || "available";
+  if (!isScrapStatus(status)) {
+    throw new ValidationError(
+      "scrap.statusInvalid",
+      "Scrap status must be available, low, finished or incoming.",
+    );
+  }
 
   return {
     name: parsed.data.name,
     description: parsed.data.description,
     color: parsed.data.color,
-    photo,
+    status,
   };
 }

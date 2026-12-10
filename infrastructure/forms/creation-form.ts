@@ -1,8 +1,13 @@
 import { z } from "zod";
 
-import type { CreateCreationComponentCommand } from "../../usecase/create-creation.ts";
+import { MATERIAL_UNITS, type MaterialUnit } from "../../domain/creation/creation.ts";
+import type {
+  CreateCreationComponentCommand,
+  CreateCreationMaterialCommand,
+} from "../../usecase/create-creation.ts";
 import { ValidationError } from "../../domain/shared/errors.ts";
 import type { ImageUpload } from "../../domain/shared/ports.ts";
+import { removeUniformBackground } from "../images/object-mask.ts";
 import {
   firstIssueError,
   readImageField,
@@ -22,16 +27,21 @@ const creationSchema = z.object({
     .max(600, "form.descriptionTooLong"),
 });
 
-export type CreationForm = Readonly<{
+export type CreationDetailsForm = Readonly<{
   name: string;
   description: string;
-  photo: ImageUpload;
   components: readonly CreateCreationComponentCommand[];
+  materials: readonly CreateCreationMaterialCommand[];
 }>;
 
-export async function parseCreationForm(
+export type CreationForm = CreationDetailsForm &
+  Readonly<{
+    photo: ImageUpload;
+  }>;
+
+export function parseCreationUpdateForm(
   formData: FormData,
-): Promise<CreationForm> {
+): CreationDetailsForm {
   const parsed = creationSchema.safeParse({
     name: readString(formData, "name"),
     description: readString(formData, "description"),
@@ -41,33 +51,27 @@ export async function parseCreationForm(
     throw firstIssueError(parsed);
   }
 
+  return {
+    name: parsed.data.name,
+    description: parsed.data.description,
+    components: parseComponents(formData),
+    materials: parseMaterials(formData),
+  };
+}
+
+function parseComponents(
+  formData: FormData,
+): readonly CreateCreationComponentCommand[] {
   const names = readStrings(formData, "componentName");
-  const xValues = readStrings(formData, "componentX");
-  const yValues = readStrings(formData, "componentY");
-  const widthValues = readStrings(formData, "componentWidth");
-  const heightValues = readStrings(formData, "componentHeight");
+  const locations = readStrings(formData, "componentLocation");
 
   const components: CreateCreationComponentCommand[] = [];
-
   for (let index = 0; index < names.length; index += 1) {
     const name = names[index]?.trim() ?? "";
     if (!name) {
       continue;
     }
-
-    const rawRegion = {
-      x: xValues[index]?.trim() ?? "",
-      y: yValues[index]?.trim() ?? "",
-      width: widthValues[index]?.trim() ?? "",
-      height: heightValues[index]?.trim() ?? "",
-    };
-
-    if (Object.values(rawRegion).every((value) => value === "")) {
-      components.push({ name });
-      continue;
-    }
-
-    components.push({ name, region: parseRegion(rawRegion, name) });
+    components.push({ name, location: locations[index]?.trim() ?? "" });
   }
 
   if (components.length === 0) {
@@ -76,68 +80,77 @@ export async function parseCreationForm(
       "Add at least one component to the creation.",
     );
   }
+  return components;
+}
 
+function parseMaterials(
+  formData: FormData,
+): readonly CreateCreationMaterialCommand[] {
+  const names = readStrings(formData, "materialName");
+  const quantities = readStrings(formData, "materialQuantity");
+  const units = readStrings(formData, "materialUnit");
+
+  const materials: CreateCreationMaterialCommand[] = [];
+  for (let index = 0; index < names.length; index += 1) {
+    const name = names[index]?.trim() ?? "";
+    const rawQuantity = quantities[index]?.trim() ?? "";
+    // A completely empty row is just an unused line in the form.
+    if (!name && !rawQuantity) {
+      continue;
+    }
+
+    const unit = units[index]?.trim() ?? "";
+    materials.push({
+      name,
+      quantity: parseQuantity(rawQuantity),
+      unit: isMaterialUnit(unit) ? unit : invalidUnit(name),
+    });
+  }
+  return materials;
+}
+
+function parseQuantity(value: string): number {
+  // Accept the decimal comma used in Italian ("2,5").
+  const parsed = Number(value.replace(",", "."));
+  return value === "" ? Number.NaN : parsed;
+}
+
+function isMaterialUnit(value: string): value is MaterialUnit {
+  return (MATERIAL_UNITS as readonly string[]).includes(value);
+}
+
+function invalidUnit(name: string): never {
+  throw new ValidationError(
+    "creation.materialUnitInvalid",
+    `Material "${name}" has an invalid unit.`,
+    { name },
+  );
+}
+
+async function withoutBackground(photo: ImageUpload): Promise<ImageUpload> {
+  const png = await removeUniformBackground(photo.bytes);
+  if (!png) {
+    throw new ValidationError(
+      "image.backgroundNotRemovable",
+      "The photo has no uniform background to remove.",
+    );
+  }
+  return {
+    bytes: new Uint8Array(png),
+    contentType: "image/png",
+    filename: photo.filename.replace(/\.[^.]+$/, "") + ".png",
+    size: png.length,
+  };
+}
+
+export async function parseCreationForm(
+  formData: FormData,
+): Promise<CreationForm> {
+  const details = parseCreationUpdateForm(formData);
   const photo = await readImageField(formData, "photo", "creation");
 
-  return {
-    name: parsed.data.name,
-    description: parsed.data.description,
-    photo,
-    components,
-  };
-}
-
-function parseRegion(
-  raw: { x: string; y: string; width: string; height: string },
-  componentName: string,
-): { x: number; y: number; width: number; height: number } {
-  const values = {
-    x: parsePercent(raw.x),
-    y: parsePercent(raw.y),
-    width: parsePercent(raw.width),
-    height: parsePercent(raw.height),
-  };
-
-  if (
-    values.x === null ||
-    values.y === null ||
-    values.width === null ||
-    values.height === null
-  ) {
-    throw new ValidationError(
-      "creation.regionIncomplete",
-      `Component "${componentName}" needs a complete area (X, Y, width and height in %).`,
-      { name: componentName },
-    );
+  if (formData.get("removeBackground") !== "on") {
+    return { ...details, photo };
   }
-
-  if (
-    values.x < 0 ||
-    values.y < 0 ||
-    values.width <= 0 ||
-    values.height <= 0 ||
-    values.x + values.width > 100 ||
-    values.y + values.height > 100
-  ) {
-    throw new ValidationError(
-      "creation.regionOutside",
-      `Component "${componentName}" area must stay inside the image (0–100%).`,
-      { name: componentName },
-    );
-  }
-
-  return {
-    x: values.x / 100,
-    y: values.y / 100,
-    width: values.width / 100,
-    height: values.height / 100,
-  };
-}
-
-function parsePercent(value: string): number | null {
-  if (value === "") {
-    return null;
-  }
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : null;
+  return { ...details, photo: await withoutBackground(photo) };
 }

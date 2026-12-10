@@ -9,19 +9,17 @@ import type {
   ImageStorage,
   Logger,
 } from "../../domain/shared/ports.ts";
-import type { CloudflareFluxStrategy } from "../env.ts";
-import { ART_SIZE, composeArt, encodeStudy } from "./compose-art.ts";
+import { ART_SIZE, encodeStudy, prepareStudioCanvas } from "./studio-canvas.ts";
 
 /**
  * FLUX.2 [klein] on Workers AI requires every reference image to be smaller
- * than 512×512, and accepts at most four inputs (`input_image_0..3`). The
- * references are built at 480px and the result is scaled back to the 1200px
- * studio canvas.
+ * than 512×512, and accepts at most four inputs (`input_image_0..3`): the
+ * object photo plus up to three fabrics. The references are built at 480px and
+ * the result is scaled back to the 1200px studio canvas.
  */
 const REFERENCE_SIZE = 480;
 const MAX_REFERENCE_IMAGES = 4;
-const MAX_GENERATIVE_SCRAPS = MAX_REFERENCE_IMAGES - 1;
-const MAX_PROMPT_PIECES = 8;
+const MAX_FABRICS = MAX_REFERENCE_IMAGES - 1;
 const MAX_PROMPT_NAME_LENGTH = 60;
 
 export type CloudflareFluxConfig = Readonly<{
@@ -29,7 +27,6 @@ export type CloudflareFluxConfig = Readonly<{
   apiToken: string;
   model: string;
   timeoutMs: number;
-  strategy: CloudflareFluxStrategy;
 }>;
 
 export type CloudflareFluxDeps = Readonly<{
@@ -38,15 +35,10 @@ export type CloudflareFluxDeps = Readonly<{
 }>;
 
 /**
- * Optional AI adapter with two strategies:
- *
- * - `generative` (default): sends the untouched object photo plus one fabric
- *   reference per component and lets the model decide how to apply them.
- * - `refine`: dresses the object deterministically first and asks the model to
- *   add drape and texture to that composite.
- *
- * Any failure (network, quota, invalid response) falls back to the
- * deterministic composite, so generation never blocks on the free tier.
+ * AI adapter: sends the untouched object photo plus one fabric reference per
+ * component to FLUX.2 [klein] on Workers AI and lets the model dress the
+ * object, guided by each component's written location. Failures (network,
+ * quota, invalid response) are reported to the caller: there is no fallback.
  */
 export class CloudflareFluxImageGenerator implements ImageGenerator {
   private readonly config: CloudflareFluxConfig;
@@ -60,65 +52,35 @@ export class CloudflareFluxImageGenerator implements ImageGenerator {
   }
 
   async generate(request: ImageGenerationRequest): Promise<GeneratedImage> {
-    const { art, base, mask } = await composeArt(request, this.storage);
-    const strategy = this.strategyFor(request);
-
-    let generated: Buffer;
-    try {
-      generated =
-        strategy === "generative"
-          ? await this.applyScraps(base, mask, request)
-          : await this.refine(art, mask, request);
-      this.logger.info(
-        {
-          creationId: request.creation.id,
-          model: this.config.model,
-          strategy,
-          segmented: mask !== null,
-        },
-        "ai image generation completed",
+    if (request.assignments.length > MAX_FABRICS) {
+      throw new Error(
+        `The model accepts at most ${MAX_FABRICS} fabrics, received ${request.assignments.length}.`,
       );
-    } catch (error) {
-      this.logger.warn(
-        {
-          creationId: request.creation.id,
-          model: this.config.model,
-          strategy,
-          error,
-        },
-        "ai image generation failed, using deterministic composite",
-      );
-      generated = art;
     }
 
-    const output = await encodeStudy(generated);
+    const { base, mask } = await prepareStudioCanvas(
+      request.creation.imageKey,
+      this.storage,
+    );
+    const generated = await this.applyScraps(base, mask, request);
 
-    return { bytes: new Uint8Array(output), contentType: "image/jpeg" };
-  }
-
-  private strategyFor(request: ImageGenerationRequest): CloudflareFluxStrategy {
-    const strategy = selectStrategy(
-      this.config.strategy,
-      request.assignments.length,
+    this.logger.info(
+      {
+        creationId: request.creation.id,
+        model: this.config.model,
+        segmented: mask !== null,
+      },
+      "ai image generation completed",
     );
 
-    if (this.config.strategy === "generative" && strategy === "refine") {
-      this.logger.warn(
-        {
-          creationId: request.creation.id,
-          assignments: request.assignments.length,
-          max: MAX_GENERATIVE_SCRAPS,
-        },
-        "too many scraps for the generative strategy, refining the deterministic composite",
-      );
-    }
-
-    return strategy;
+    const output = await encodeStudy(generated);
+    return { bytes: new Uint8Array(output), contentType: "image/jpeg" };
   }
 
   /**
    * Generative path: the model sees the object photo alone (image 0) and one
-   * fabric per component (images 1..3), and applies the fabrics itself.
+   * fabric per component (images 1..3), and the prompt says where each
+   * component sits so it can place the fabrics itself.
    */
   private async applyScraps(
     base: Buffer,
@@ -138,21 +100,6 @@ export class CloudflareFluxImageGenerator implements ImageGenerator {
     );
 
     return windowToObject(edited, base, mask);
-  }
-
-  /**
-   * Refinement path: the deterministic composite is used as the only
-   * reference, so geometry and colours are already decided.
-   */
-  private async refine(
-    art: Buffer,
-    mask: Buffer | null,
-    request: ImageGenerationRequest,
-  ): Promise<Buffer> {
-    const reference = await toReference(art, "fill");
-    const edited = await this.edit([reference], buildFluxPrompt(request));
-
-    return windowToObject(edited, art, mask);
   }
 
   private async edit(
@@ -193,63 +140,27 @@ export class CloudflareFluxImageGenerator implements ImageGenerator {
 }
 
 /**
- * Picks the strategy for a request. Generative editing can only receive three
- * fabric references, so larger selections fall back to the refinement path.
- */
-export function selectStrategy(
-  configured: CloudflareFluxStrategy,
-  assignmentCount: number,
-): CloudflareFluxStrategy {
-  if (configured !== "generative") {
-    return "refine";
-  }
-  return assignmentCount <= MAX_GENERATIVE_SCRAPS ? "generative" : "refine";
-}
-
-/**
- * Prompt for the generative strategy: the model receives the raw object and the
- * fabrics, and has to decide how each fabric wraps the object.
+ * Prompt for the model: the model receives the raw object and the
+ * fabrics, and each component is located by the user's own description.
  */
 export function buildGenerativeFluxPrompt(
   request: ImageGenerationRequest,
 ): string {
   const mapping = request.assignments
-    .slice(0, MAX_GENERATIVE_SCRAPS)
-    .map(
-      (assignment, index) =>
-        `reference image ${index + 1} is ${promptName(assignment.scrap.name)} for the ${promptName(assignment.component.name)}`,
-    )
+        .map((assignment, index) => {
+      const location = promptName(assignment.component.location, 160);
+      const where = location ? `, located ${location}` : "";
+      return `reference image ${index + 1} is ${promptName(assignment.scrap.name)} for the ${promptName(assignment.component.name)}${where}`;
+    })
     .join("; ");
 
   return [
     "Image 0 shows an object and the other images are fabric references.",
     `Dress the object with these fabrics: ${mapping}.`,
-    "Decide yourself how each fabric wraps the object and where its seams fall.",
+    "Dress every listed component with its own fabric, and leave the parts of the object that are not listed untouched.",
     "Keep the object's exact silhouette, proportions, seams, zippers, buckles, stitching, position and camera angle, and leave the background unchanged.",
     "Make the fabric follow the object's volume with natural drape, folds, soft shadows and thread-level texture, matching the fabric colour and print.",
     "Do not add or remove objects, do not change the shape, and do not invent new text.",
-  ].join(" ");
-}
-
-/**
- * Prompt for the refinement strategy: the deterministic composite already
- * decides geometry and colours, so the model only improves how the cloth reads.
- */
-export function buildFluxPrompt(request: ImageGenerationRequest): string {
-  const pieces = request.assignments
-    .slice(0, MAX_PROMPT_PIECES)
-    .map(
-      (assignment) =>
-        `${promptName(assignment.component.name)} in ${promptName(assignment.scrap.name)}`,
-    )
-    .join(", ");
-
-  return [
-    "Edit reference image 0. It is a product photo of a sewing project: the photographed object is already covered with the fabric shown.",
-    "Repaint it as a realistic photograph of that same object made from this fabric. Keep its exact silhouette, proportions, seams, zippers, buckles, stitching and fabric print, and leave the background untouched.",
-    "Make the fabric follow the object's volume with natural drape, folds, soft shadows and thread-level texture, so it no longer looks like a flat sheet laid on top.",
-    "Do not add or remove objects and do not invent new text.",
-    `Pieces: ${pieces}.`,
   ].join(" ");
 }
 
@@ -371,8 +282,8 @@ function readErrors(payload: Record<string, unknown>): string {
   return "unknown error";
 }
 
-function promptName(value: string): string {
-  return normalizeText(value, MAX_PROMPT_NAME_LENGTH);
+function promptName(value: string, maxLength = MAX_PROMPT_NAME_LENGTH): string {
+  return normalizeText(value, maxLength);
 }
 
 function normalizeText(value: string, maxLength = 300): string {

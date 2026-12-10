@@ -6,6 +6,7 @@ import { useActionState } from "react";
 import { useT } from "@/components/i18n-provider";
 import { FormError } from "@/components/form-error";
 import { ImageFileInput } from "@/components/image-file-input";
+import { ScrapStatusSelect } from "@/components/scrap-status-select";
 import { SubmitButton } from "@/components/submit-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -42,6 +43,8 @@ export function ScrapForm() {
           placeholder={t("scraps.form.colorPlaceholder")}
         />
       </div>
+
+      <ScrapStatusSelect id="scrap-status" />
 
       <div className="space-y-2">
         <Label htmlFor="scrap-description">{t("common.notes")}</Label>

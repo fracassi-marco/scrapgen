@@ -1,16 +1,23 @@
 import { ValidationError } from "../shared/errors.ts";
 
-export type CreationRegion = Readonly<{
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}>;
-
 export type CreationComponent = Readonly<{
   id: string;
   name: string;
-  region: CreationRegion;
+  /** Free-text description of where the component sits on the photo. */
+  location: string;
+  position: number;
+}>;
+
+export const MATERIAL_UNITS = ["m2", "m", "pcs"] as const;
+
+export type MaterialUnit = (typeof MATERIAL_UNITS)[number];
+
+/** A fabric or accessory needed to make the creation (e.g. 5 m² of fabric). */
+type Material = Readonly<{
+  id: string;
+  name: string;
+  quantity: number;
+  unit: MaterialUnit;
   position: number;
 }>;
 
@@ -21,13 +28,21 @@ export type Creation = Readonly<{
   description: string;
   imageKey: string;
   components: readonly CreationComponent[];
+  materials: readonly Material[];
   createdAt: Date;
+}>;
+
+type MaterialInput = Readonly<{
+  id: string;
+  name: string;
+  quantity: number;
+  unit: MaterialUnit;
 }>;
 
 type CreationComponentInput = Readonly<{
   id: string;
   name: string;
-  region?: Partial<CreationRegion>;
+  location?: string;
 }>;
 
 export type CreateCreationInput = Readonly<{
@@ -37,14 +52,26 @@ export type CreateCreationInput = Readonly<{
   description: string;
   imageKey: string;
   components: readonly CreationComponentInput[];
+  materials?: readonly MaterialInput[];
   createdAt: Date;
 }>;
 
+export type CreationChanges = Readonly<{
+  name: string;
+  description: string;
+  components: readonly CreationComponentInput[];
+  materials: readonly MaterialInput[];
+}>;
+
+const MAX_MATERIALS = 20;
+const MAX_MATERIAL_NAME_LENGTH = 80;
+const MAX_MATERIAL_QUANTITY = 100_000;
 const MAX_NAME_LENGTH = 120;
 const MAX_DESCRIPTION_LENGTH = 600;
 const MAX_COMPONENT_NAME_LENGTH = 80;
-const MAX_COMPONENTS = 8;
-const REGION_TOLERANCE = 1e-9;
+/** The image model takes the photo plus at most three fabric references. */
+export const MAX_COMPONENTS = 3;
+const MAX_COMPONENT_LOCATION_LENGTH = 160;
 
 export function createCreation(input: CreateCreationInput): Creation {
   const id = input.id.trim();
@@ -123,15 +150,32 @@ export function createCreation(input: CreateCreationInput): Creation {
     }
     seenNames.add(normalizedName);
 
-    const region = resolveRegion(component.region, index, input.components.length, componentName);
+    const location = (component.location ?? "").trim();
+    if ([...location].length > MAX_COMPONENT_LOCATION_LENGTH) {
+      throw new ValidationError(
+        "creation.componentLocationTooLong",
+        `Component locations must be ${MAX_COMPONENT_LOCATION_LENGTH} characters or fewer.`,
+        { max: MAX_COMPONENT_LOCATION_LENGTH },
+      );
+    }
+    // With several components the generator needs to know which is which.
+    if (!location && input.components.length > 1) {
+      throw new ValidationError(
+        "creation.componentLocationRequired",
+        `Describe where "${componentName}" is on the photo.`,
+        { name: componentName },
+      );
+    }
 
     return {
       id: componentId,
       name: componentName,
-      region,
+      location,
       position: index,
     };
   });
+
+  const materials = normalizeMaterials(input.materials ?? []);
 
   return {
     id,
@@ -140,8 +184,86 @@ export function createCreation(input: CreateCreationInput): Creation {
     description,
     imageKey,
     components,
+    materials,
     createdAt: input.createdAt,
   };
+}
+
+/** Applies edits to a creation; its photo and owner never change. */
+export function updateCreation(
+  creation: Creation,
+  changes: CreationChanges,
+): Creation {
+  return createCreation({ ...creation, ...changes });
+}
+
+function normalizeMaterials(
+  inputs: readonly MaterialInput[],
+): readonly Material[] {
+  if (inputs.length > MAX_MATERIALS) {
+    throw new ValidationError(
+      "creation.tooManyMaterials",
+      `A creation can list at most ${MAX_MATERIALS} materials.`,
+      { max: MAX_MATERIALS },
+    );
+  }
+
+  return inputs.map((input, index) => {
+    const id = input.id.trim();
+    if (!id) {
+      throw new ValidationError(
+        "creation.materialIdMissing",
+        `Material ${index + 1} is missing its id.`,
+        { index: index + 1 },
+      );
+    }
+
+    const name = input.name.trim();
+    if (!name) {
+      throw new ValidationError(
+        "creation.materialNameRequired",
+        `Material ${index + 1} needs a name.`,
+        { index: index + 1 },
+      );
+    }
+    if (name.length > MAX_MATERIAL_NAME_LENGTH) {
+      throw new ValidationError(
+        "creation.materialNameTooLong",
+        `Material names must be ${MAX_MATERIAL_NAME_LENGTH} characters or fewer.`,
+        { max: MAX_MATERIAL_NAME_LENGTH },
+      );
+    }
+
+    if (!(MATERIAL_UNITS as readonly unknown[]).includes(input.unit)) {
+      throw new ValidationError(
+        "creation.materialUnitInvalid",
+        `Material "${name}" has an invalid unit.`,
+        { name },
+      );
+    }
+
+    const { quantity } = input;
+    if (
+      !Number.isFinite(quantity) ||
+      quantity <= 0 ||
+      quantity > MAX_MATERIAL_QUANTITY
+    ) {
+      throw new ValidationError(
+        "creation.materialQuantityInvalid",
+        `Material "${name}" needs a quantity greater than zero.`,
+        { name },
+      );
+    }
+    if (input.unit === "pcs" && !Number.isInteger(quantity)) {
+      throw new ValidationError(
+        "creation.materialPiecesWhole",
+        `Material "${name}" must be a whole number of pieces.`,
+        { name },
+      );
+    }
+
+    return { id, name, quantity, unit: input.unit, position: index };
+  });
 }
 
 function normalizeName(value: string): string {
@@ -159,53 +281,3 @@ function normalizeName(value: string): string {
   return name;
 }
 
-function resolveRegion(
-  region: Partial<CreationRegion> | undefined,
-  index: number,
-  componentCount: number,
-  componentName: string,
-): CreationRegion {
-  if (!region || Object.values(region).every((value) => value === undefined)) {
-    return {
-      x: 0,
-      y: index / componentCount,
-      width: 1,
-      height: 1 / componentCount,
-    };
-  }
-
-  const { x, y, width, height } = region;
-  if (
-    !isFiniteNumber(x) ||
-    !isFiniteNumber(y) ||
-    !isFiniteNumber(width) ||
-    !isFiniteNumber(height)
-  ) {
-    throw new ValidationError(
-      "creation.regionIncomplete",
-      `Component "${componentName}" needs a complete area (X, Y, width and height).`,
-      { name: componentName },
-    );
-  }
-
-  if (
-    x < 0 ||
-    y < 0 ||
-    width <= 0 ||
-    height <= 0 ||
-    x + width > 1 + REGION_TOLERANCE ||
-    y + height > 1 + REGION_TOLERANCE
-  ) {
-    throw new ValidationError(
-      "creation.regionOutside",
-      `Component "${componentName}" area must fit inside the creation image.`,
-      { name: componentName },
-    );
-  }
-
-  return { x, y, width, height };
-}
-
-function isFiniteNumber(value: number | undefined): value is number {
-  return typeof value === "number" && Number.isFinite(value);
-}

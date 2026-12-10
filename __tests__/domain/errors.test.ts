@@ -64,8 +64,8 @@ describe("domain errors", () => {
         description: "",
         imageKey: "creations/user-1/a.jpg",
         components: [
-          { id: "c-1", name: "Body" },
-          { id: "c-2", name: "body" },
+          { id: "c-1", name: "Body", location: "the top" },
+          { id: "c-2", name: "body", location: "the bottom" },
         ],
         createdAt: new Date(),
       }),

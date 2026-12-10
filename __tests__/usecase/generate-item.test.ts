@@ -24,8 +24,8 @@ const creation = createCreation({
   description: "",
   imageKey: "creations/user-1/pouch.jpg",
   components: [
-    { id: "body", name: "Body" },
-    { id: "closure", name: "Closure" },
+    { id: "body", name: "Body", location: "the large lower part" },
+    { id: "closure", name: "Closure", location: "the flap on top" },
   ],
   createdAt: new Date("2026-03-01T09:00:00.000Z"),
 });
@@ -36,6 +36,7 @@ const linen: Scrap = {
   name: "Linen",
   description: "",
   color: "Oat",
+  status: "available",
   imageKey: "scraps/user-1/linen.jpg",
   createdAt: new Date("2026-03-01T09:00:00.000Z"),
 };
@@ -46,6 +47,7 @@ const cotton: Scrap = {
   name: "Cotton",
   description: "",
   color: "Rust",
+  status: "available",
   imageKey: "scraps/user-1/cotton.jpg",
   createdAt: new Date("2026-03-01T09:00:00.000Z"),
 };

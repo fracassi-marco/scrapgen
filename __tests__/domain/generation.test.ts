@@ -16,8 +16,8 @@ const creation = createCreation({
   description: "",
   imageKey: "creations/user-1/pouch.jpg",
   components: [
-    { id: "body", name: "Body" },
-    { id: "closure", name: "Closure" },
+    { id: "body", name: "Body", location: "the large lower part" },
+    { id: "closure", name: "Closure", location: "the flap on top" },
   ],
   createdAt: new Date("2026-01-10T10:00:00.000Z"),
 });
@@ -29,6 +29,7 @@ function scrap(id: string, userId: string): Scrap {
     name: `Scrap ${id}`,
     description: "",
     color: "Blue",
+    status: "available",
     imageKey: `scraps/${userId}/${id}.jpg`,
     createdAt: new Date("2026-01-10T10:00:00.000Z"),
   };

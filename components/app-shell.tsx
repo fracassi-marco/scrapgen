@@ -21,8 +21,8 @@ import { cn } from "@/lib/utils";
 
 const navigation = [
   { href: "/dashboard", label: "nav.dashboard", icon: LayoutDashboard },
-  { href: "/scraps", label: "nav.scraps", icon: Shirt },
   { href: "/creations", label: "nav.creations", icon: Ruler },
+  { href: "/scraps", label: "nav.scraps", icon: Shirt },
   { href: "/generate", label: "nav.generate", icon: Sparkles },
   { href: "/generations", label: "nav.gallery", icon: GalleryVerticalEnd },
   { href: "/settings", label: "nav.settings", icon: Settings },

@@ -7,7 +7,16 @@ import { toFormError } from "@/app/action-utils";
 import type { FormState } from "@/app/form-state";
 import { requireUser } from "@/infrastructure/auth/session.ts";
 import { services, useCases } from "@/infrastructure/container.ts";
-import { parseScrapForm } from "@/infrastructure/forms/scrap-form.ts";
+import {
+  parseScrapForm,
+  parseScrapUpdateForm,
+} from "@/infrastructure/forms/scrap-form.ts";
+
+function revalidateScrapViews(): void {
+  revalidatePath("/scraps");
+  revalidatePath("/generate");
+  revalidatePath("/dashboard");
+}
 
 export async function createScrapAction(
   _previous: FormState,
@@ -27,8 +36,48 @@ export async function createScrapAction(
     );
   }
 
-  revalidatePath("/scraps");
-  revalidatePath("/generate");
-  revalidatePath("/dashboard");
+  revalidateScrapViews();
+  redirect("/scraps");
+}
+
+export async function updateScrapAction(
+  scrapId: string,
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const user = await requireUser();
+
+  try {
+    const form = parseScrapUpdateForm(formData);
+    await useCases.updateScrap({ actor: user, scrapId, ...form });
+  } catch (error) {
+    return await toFormError(
+      error,
+      services.logger,
+      { action: "updateScrap", userId: user.id, scrapId },
+      "scraps.edit.failed",
+    );
+  }
+
+  revalidateScrapViews();
+  redirect("/scraps");
+}
+
+export async function deleteScrapAction(scrapId: string): Promise<FormState> {
+  const user = await requireUser();
+
+  try {
+    await useCases.deleteScrap({ actor: user, scrapId });
+  } catch (error) {
+    return await toFormError(
+      error,
+      services.logger,
+      { action: "deleteScrap", userId: user.id, scrapId },
+      "scraps.delete.failed",
+    );
+  }
+
+  revalidateScrapViews();
+  revalidatePath("/generations");
   redirect("/scraps");
 }

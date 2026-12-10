@@ -2,7 +2,7 @@ import type { MessageKey } from "./en.ts";
 
 export const it: Record<MessageKey, string> = {
   // metadata
-  "meta.title": "Scrapgen — studi di stoffe per piccoli progetti di cucito",
+  "meta.title": "Scrapgen — bozzetti per piccoli progetti di cucito",
   "meta.description":
     "Cataloga le tue stoffe e le tue creazioni, poi visualizza in anteprima i pezzi finiti realizzati con le tue stoffe.",
 
@@ -11,24 +11,23 @@ export const it: Record<MessageKey, string> = {
   "common.working": "Attendi…",
 
   // brand & navigation
-  "brand.tagline": "Studi di stoffe",
+  "brand.tagline": "Bozzetti",
   "nav.main": "Principale",
   "nav.dashboard": "Dashboard",
   "nav.scraps": "Stoffe",
   "nav.creations": "Creazioni",
   "nav.generate": "Genera",
-  "nav.gallery": "Galleria",
+  "nav.gallery": "Bozzetti",
   "nav.settings": "Impostazioni",
   "shell.mockStudio": "Atelier di prova",
   "shell.signOut": "Esci",
 
   // cards
-  "gallery.filter.showing": "Studi di {name}",
+  "gallery.filter.showing": "Bozzetti di {name}",
   "gallery.filter.clear": "Mostra tutti",
-  "creations.viewStudies": "Vedi gli studi",
-  "creations.generate": "Genera uno studio",
+  "creations.generate": "Genera un bozzetto",
   "card.added": "Aggiunto il {date}",
-  "card.generationAlt": "Studio di stoffe per {name}",
+  "card.generationAlt": "Bozzetto per {name}",
   "card.originalAlt": "Foto originale di {name}",
 
   // dashboard
@@ -38,24 +37,24 @@ export const it: Record<MessageKey, string> = {
   "dashboard.title": "Il tuo laboratorio di stoffe",
   "dashboard.description":
     "Cataloga ciò che hai, descrivi ciò che realizzi e visualizza l'abbinamento in anteprima prima di tagliare anche una sola stoffa.",
-  "dashboard.cta.generate": "Nuovo studio di stoffe",
+  "dashboard.cta.generate": "Nuovo bozzetto",
   "dashboard.cta.addFirst": "Aggiungi la tua prima stoffa",
-  "dashboard.stat.studies": "Studi",
+  "dashboard.stat.studies": "Bozzetti",
   "dashboard.stat.scrapsHint": "nella tua scorta",
   "dashboard.stat.creationsHint": "piccoli progetti",
   "dashboard.stat.studiesHint": "anteprime di stoffe",
-  "dashboard.recent.title": "Studi recenti",
+  "dashboard.recent.title": "Bozzetti recenti",
   "dashboard.recent.description":
     "Le tue ultime combinazioni di creazioni e stoffe.",
-  "dashboard.empty.title": "Ancora nessuno studio di stoffe",
+  "dashboard.empty.title": "Ancora nessun bozzetto",
   "dashboard.empty.descriptionReady":
     "Scegli una creazione, assegna una stoffa a ogni parte e genera la tua prima anteprima.",
   "dashboard.empty.descriptionMissing":
     "Aggiungi almeno una stoffa e una creazione per generare la tua prima anteprima.",
-  "dashboard.empty.generate": "Genera uno studio",
+  "dashboard.empty.generate": "Genera un bozzetto",
   "dashboard.empty.start": "Inizia dalle stoffe",
   "dashboard.quickStart.badge": "Per iniziare",
-  "dashboard.quickStart.title": "Tre passi per uno studio.",
+  "dashboard.quickStart.title": "Tre passi per un bozzetto.",
   "dashboard.quickStart.description":
     "Tutto resta nel tuo atelier di prova.",
   "dashboard.quickStart.addScraps": "Aggiungi stoffe",
@@ -63,7 +62,7 @@ export const it: Record<MessageKey, string> = {
   "dashboard.quickStart.generate": "Genera un'anteprima",
   "dashboard.how.title": "Come funzionano le anteprime",
   "dashboard.how.body":
-    "Ogni creazione è divisa in componenti — corpo, chiusura, base. Scegli una stoffa per ogni parte e Scrapgen compone uno studio di stoffe sulla foto della creazione.",
+    "Ogni creazione è divisa in componenti — corpo, chiusura, base. Scegli una stoffa per ogni parte e Scrapgen compone un bozzetto sulla foto della creazione.",
   "dashboard.how.note":
     "Le aree si possono regolare quando aggiungi una creazione, così l'anteprima segue i pezzi reali.",
 
@@ -96,13 +95,14 @@ export const it: Record<MessageKey, string> = {
   "creations.empty.description":
     "Aggiungi la foto di una creazione e dai un nome ai suoi componenti. Un astuccio può essere corpo più chiusura; uno zaino può avere base, spallacci e patta.",
   "creations.form.title": "Aggiungi una creazione",
-  "creations.form.description":
-    "Parti da un solo componente per un progetto con un'unica stoffa, oppure aggiungi parti quando l'oggetto mescola più stoffe.",
   "creations.form.name": "Nome della creazione",
   "creations.form.namePlaceholder": "Astuccio con zip quotidiano",
   "creations.form.notesPlaceholder":
     "Dimensioni, difficoltà, a cosa servono le parti…",
   "creations.form.photo": "Foto della creazione",
+  "creations.form.removeBackground": "Rimuovi sfondo",
+  "creations.form.removeBackgroundHint":
+    "Funziona meglio con uno sfondo uniforme.",
   "creations.form.components": "Componenti",
   "creations.form.componentsHint":
     "Dai un nome a ogni parte che vuoi rivestire con una stoffa diversa.",
@@ -111,21 +111,16 @@ export const it: Record<MessageKey, string> = {
   "creations.form.removePiece": "Rimuovi la parte {index}",
   "creations.form.piecePlaceholderFirst": "Corpo",
   "creations.form.piecePlaceholderNext": "Chiusura",
-  "creations.form.area": "Area sulla foto (facoltativa)",
-  "creations.form.regionX": "X %",
-  "creations.form.regionY": "Y %",
-  "creations.form.regionWidth": "Larghezza %",
-  "creations.form.regionHeight": "Altezza %",
-  "creations.form.regionAuto": "auto",
-  "creations.form.areaHelp":
-    "Lascia vuoto per dividere la foto in fasce orizzontali uguali. Compila tutti e quattro i valori per puntare a una parte specifica.",
+  "creations.form.location": "Dove si trova sulla foto?",
+  "creations.form.locationPlaceholderFirst": "La parte grande in basso, quasi tutto lo zaino",
+  "creations.form.locationPlaceholderNext": "La patta piccola in alto sullo zaino",
   "creations.form.submit": "Aggiungi creazione",
   "creations.form.pending": "Aggiunta della creazione…",
   "creations.form.failed": "Impossibile aggiungere la creazione. Riprova.",
 
   // generate
   "generate.eyebrow": "L'abbinamento",
-  "generate.title": "Genera uno studio di stoffe",
+  "generate.title": "Genera un bozzetto",
   "generate.description":
     "Scegli una creazione e assegna una stoffa a ogni componente. Scrapgen sovrappone le texture delle stoffe alla foto della creazione e salva l'anteprima nella tua galleria.",
   "generate.counts":
@@ -149,32 +144,32 @@ export const it: Record<MessageKey, string> = {
   "generate.plan.title.label": "Titolo (facoltativo)",
   "generate.plan.title.hint": "Lascia vuoto per usare il nome della creazione.",
   "generate.plan.creation": "Creazione",
-  "generate.submit": "Genera studio di stoffe",
-  "generate.pending": "Composizione dello studio…",
+  "generate.submit": "Genera bozzetto",
+  "generate.pending": "Composizione del bozzetto…",
   "generate.serverNote":
     "Il rendering avviene sul server e può richiedere qualche secondo.",
   "generate.chooseCreation": "Scegli una creazione da generare.",
   "generate.chooseScraps": "Scegli una stoffa per ogni componente.",
-  "generate.failed": "Impossibile generare lo studio. Riprova.",
+  "generate.failed": "Impossibile generare il bozzetto. Riprova.",
 
   // gallery & study detail
   "gallery.eyebrow": "L'archivio",
-  "gallery.title": "Studi di stoffe",
+  "gallery.title": "Bozzetti",
   "gallery.description":
-    "Ogni anteprima generata è conservata qui. Apri uno studio per vedere la ricetta dei componenti o generare una nuova variante.",
-  "gallery.newStudy": "Nuovo studio",
+    "Ogni anteprima generata è conservata qui. Apri un bozzetto per vedere la ricetta dei componenti o generare una nuova variante.",
+  "gallery.newStudy": "Nuovo bozzetto",
   "gallery.empty.title": "La galleria è in attesa",
   "gallery.empty.description":
-    "Genera un'anteprima combinando una creazione con una o più stoffe. Ogni studio compare qui automaticamente.",
-  "gallery.empty.action": "Genera uno studio",
-  "study.eyebrow": "Studio di stoffe",
+    "Genera un'anteprima combinando una creazione con una o più stoffe. Ogni bozzetto compare qui automaticamente.",
+  "gallery.empty.action": "Genera un bozzetto",
+  "study.eyebrow": "Bozzetto",
   "study.description":
     "Generato il {date} da {count, plural, one {# componente} other {# componenti}}.",
   "study.recipe.title": "Ricetta delle stoffe",
   "study.recipe.description":
     "Una stoffa è stata applicata a ogni area dei componenti.",
   "study.original": "Creazione originale",
-  "study.details.title": "Dettagli dello studio",
+  "study.details.title": "Dettagli del bozzetto",
   "study.details.creation": "Creazione",
   "study.details.components": "Componenti",
   "study.details.created": "Creato",
@@ -214,11 +209,11 @@ export const it: Record<MessageKey, string> = {
     "Descrivi corpo, chiusura o base di ogni piccolo progetto.",
   "login.feature.preview.title": "Anteprima dell'abbinamento",
   "login.feature.preview.description":
-    "Guarda uno studio di stoffe finito prima di tagliare qualsiasi cosa.",
+    "Guarda un bozzetto finito prima di tagliare qualsiasi cosa.",
   "login.badge": "Autenticazione provvisoria",
   "login.welcome": "Bentornato nell'atelier.",
   "login.intro":
-    "Accedi per catalogare le stoffe, mappare le creazioni e creare nuovi studi di stoffe.",
+    "Accedi per catalogare le stoffe, mappare le creazioni e creare nuovi bozzetti.",
   "login.username": "Nome utente",
   "login.usernamePlaceholder": "Il tuo nome nell'atelier",
   "login.password": "Password",
@@ -269,6 +264,8 @@ export const it: Record<MessageKey, string> = {
   "error.image.invalid.scrap": "La foto della stoffa non è un'immagine valida.",
   "error.image.invalid.creation":
     "La foto della creazione non è un'immagine valida.",
+  "error.image.backgroundNotRemovable":
+    "Impossibile rimuovere lo sfondo: la foto deve avere uno sfondo uniforme. Rifai la foto o deseleziona \"Rimuovi sfondo\".",
   "error.form.descriptionTooLong":
     "La descrizione può contenere al massimo {max} caratteri.",
   "error.form.invalid": "Controlla il modulo.",
@@ -301,10 +298,10 @@ export const it: Record<MessageKey, string> = {
     "I nomi dei componenti possono contenere al massimo {max} caratteri.",
   "error.creation.duplicateComponentName":
     "Nome di componente duplicato: «{name}».",
-  "error.creation.regionIncomplete":
-    "Il componente «{name}» ha bisogno di un'area completa (X, Y, larghezza e altezza).",
-  "error.creation.regionOutside":
-    "L'area del componente «{name}» deve stare dentro l'immagine della creazione.",
+  "error.creation.componentLocationTooLong":
+    "Le posizioni dei componenti possono contenere al massimo {max} caratteri.",
+  "error.creation.componentLocationRequired":
+    "Descrivi dove si trova «{name}» sulla foto.",
   "error.creation.notFound": "Creazione non trovata.",
   "error.generation.idRequired": "L'ID della generazione è obbligatorio.",
   "error.generation.titleTooLong": "Il titolo può avere al massimo {max} caratteri.",
@@ -323,4 +320,88 @@ export const it: Record<MessageKey, string> = {
   "error.generation.noScrapForComponent":
     "Nessuna stoffa selezionata per il componente «{name}».",
   "error.generation.notFound": "Generazione non trovata.",
+  // modifica ed eliminazione (comuni)
+  "common.edit": "Modifica",
+  "common.save": "Salva modifiche",
+  "common.delete": "Elimina",
+  "common.cancel": "Annulla",
+  "common.back": "Indietro",
+
+  // disponibilità delle stoffe
+  "scraps.form.status": "Disponibilità",
+  "scraps.status.available": "Disponibile",
+  "scraps.status.low": "In esaurimento",
+  "scraps.status.finished": "Finito",
+  "scraps.status.incoming": "In arrivo",
+
+  // modifica ed eliminazione stoffa
+  "scraps.edit.eyebrow": "Le stoffe",
+  "scraps.edit.title": "Modifica stoffa",
+  "scraps.edit.description":
+    "Aggiorna i dettagli o la disponibilità. La foto resta la stessa.",
+  "scraps.edit.pending": "Salvataggio…",
+  "scraps.edit.failed": "Impossibile salvare la stoffa. Riprova.",
+  "scraps.delete.title": "Elimina questa stoffa",
+  "scraps.delete.description":
+    "La stoffa esce dal tuo magazzino. Gli studi già generati mantengono le loro immagini.",
+  "scraps.delete.action": "Elimina stoffa",
+  "scraps.delete.confirm": "Sì, elimina",
+  "scraps.delete.pending": "Eliminazione…",
+  "scraps.delete.failed": "Impossibile eliminare la stoffa. Riprova.",
+
+  // materiali della creazione
+  "creations.materials.title": "Materiali necessari",
+  "creations.materials.hint":
+    "Stoffa in m², nastri o cordini in m, accessori a pezzi (bottoni, ganci…).",
+  "creations.materials.add": "Aggiungi",
+  "creations.materials.item": "Voce {index}",
+  "creations.materials.namePlaceholderFirst": "Stoffa principale",
+  "creations.materials.namePlaceholderNext": "Bottoni",
+  "creations.materials.quantity": "Quantità",
+  "creations.materials.unit": "Unità",
+  "creations.materials.remove": "Rimuovi voce {index}",
+  "creations.materials.unit.m2": "m²",
+  "creations.materials.unit.m": "m",
+  "creations.materials.unit.pcs": "pz",
+  "creations.materials.card": "Materiali",
+
+  // modifica ed eliminazione creazione
+  "creations.edit.eyebrow": "Le creazioni",
+  "creations.edit.title": "Modifica creazione",
+  "creations.edit.description":
+    "Aggiorna nome, note, componenti e materiali. La foto resta la stessa.",
+  "creations.edit.pending": "Salvataggio…",
+  "creations.edit.failed": "Impossibile salvare la creazione. Riprova.",
+  "creations.delete.title": "Elimina questa creazione",
+  "creations.delete.description":
+    "La creazione esce dal tuo catalogo. Gli studi già generati mantengono le loro immagini.",
+  "creations.delete.action": "Elimina creazione",
+  "creations.delete.confirm": "Sì, elimina",
+  "creations.delete.pending": "Eliminazione…",
+  "creations.delete.failed": "Impossibile eliminare la creazione. Riprova.",
+
+  // nuovi errori
+  "error.scrap.statusInvalid": "Scegli una disponibilità valida per la stoffa.",
+  "error.scrap.notFound": "Stoffa non trovata.",
+  "error.creation.tooManyMaterials":
+    "Una creazione può elencare al massimo {max} materiali.",
+  "error.creation.materialIdMissing": "Al materiale {index} manca l'ID.",
+  "error.creation.materialNameRequired": "Il materiale {index} ha bisogno di un nome.",
+  "error.creation.materialNameTooLong":
+    "I nomi dei materiali devono avere al massimo {max} caratteri.",
+  "error.creation.materialUnitInvalid":
+    "Il materiale “{name}” ha un'unità non valida.",
+  "error.creation.materialQuantityInvalid":
+    "Il materiale “{name}” ha bisogno di una quantità maggiore di zero.",
+  "error.creation.materialPiecesWhole":
+    "Il materiale “{name}” deve essere un numero intero di pezzi.",
+  // dettaglio creazione
+  "creations.detail.eyebrow": "Le creazioni",
+  "creations.detail.pieces": "Componenti",
+  "creations.detail.studies": "Bozzetti",
+  "creations.detail.studiesDescription":
+    "Tutti i bozzetti fatti con questa creazione.",
+  "creations.detail.emptyTitle": "Ancora nessun bozzetto",
+  "creations.detail.emptyDescription":
+    "Scegli una stoffa per ogni componente e genera la prima anteprima.",
 };

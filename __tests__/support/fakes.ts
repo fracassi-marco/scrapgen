@@ -44,6 +44,31 @@ export class InMemoryScrapRepository implements ScrapRepository {
     this.items.push(scrap);
   }
 
+  async update(scrap: Scrap): Promise<void> {
+    const index = this.items.findIndex(
+      (item) => item.id === scrap.id && item.userId === scrap.userId,
+    );
+    if (index >= 0) {
+      this.items[index] = scrap;
+    }
+  }
+
+  async delete(id: string, userId: string): Promise<void> {
+    const index = this.items.findIndex(
+      (item) => item.id === id && item.userId === userId,
+    );
+    if (index >= 0) {
+      this.items.splice(index, 1);
+    }
+  }
+
+  async findById(id: string, userId: string): Promise<Scrap | null> {
+    return (
+      this.items.find((item) => item.id === id && item.userId === userId) ??
+      null
+    );
+  }
+
   async listByUser(userId: string): Promise<readonly Scrap[]> {
     return this.items.filter((scrap) => scrap.userId === userId);
   }
@@ -63,6 +88,10 @@ export class FailingScrapRepository extends InMemoryScrapRepository {
   override async create(): Promise<void> {
     throw new Error("database unavailable");
   }
+
+  override async delete(): Promise<void> {
+    throw new Error("database unavailable");
+  }
 }
 
 export class InMemoryCreationRepository implements CreationRepository {
@@ -70,6 +99,24 @@ export class InMemoryCreationRepository implements CreationRepository {
 
   async create(creation: Creation): Promise<void> {
     this.items.push(creation);
+  }
+
+  async update(creation: Creation): Promise<void> {
+    const index = this.items.findIndex(
+      (item) => item.id === creation.id && item.userId === creation.userId,
+    );
+    if (index >= 0) {
+      this.items[index] = creation;
+    }
+  }
+
+  async delete(id: string, userId: string): Promise<void> {
+    const index = this.items.findIndex(
+      (item) => item.id === id && item.userId === userId,
+    );
+    if (index >= 0) {
+      this.items.splice(index, 1);
+    }
   }
 
   async listByUser(userId: string): Promise<readonly Creation[]> {
@@ -89,6 +136,10 @@ export class FailingCreationRepository extends InMemoryCreationRepository {
   override async create(): Promise<void> {
     throw new Error("database unavailable");
   }
+
+  override async delete(): Promise<void> {
+    throw new Error("database unavailable");
+  }
 }
 
 export class InMemoryGenerationRepository implements GenerationRepository {
@@ -96,6 +147,17 @@ export class InMemoryGenerationRepository implements GenerationRepository {
 
   async create(generation: Generation): Promise<void> {
     this.items.push(generation);
+  }
+
+  async isImageReferenced(imageKey: string, userId: string): Promise<boolean> {
+    return this.items.some(
+      (generation) =>
+        generation.userId === userId &&
+        (generation.creationImageKey === imageKey ||
+          generation.components.some(
+            (component) => component.scrapImageKey === imageKey,
+          )),
+    );
   }
 
   async listByUser(userId: string): Promise<readonly Generation[]> {

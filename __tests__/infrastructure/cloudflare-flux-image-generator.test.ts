@@ -5,10 +5,8 @@ import type { Scrap } from "../../domain/scrap/scrap.ts";
 import type { ImageGenerationRequest } from "../../domain/generation/image-generator.ts";
 import { createCreation } from "../../domain/creation/creation.ts";
 import {
-  buildFluxPrompt,
   buildGenerativeFluxPrompt,
   parseWorkersAiImage,
-  selectStrategy,
 } from "../../infrastructure/images/cloudflare-flux-image-generator.ts";
 
 const creation = createCreation({
@@ -18,8 +16,8 @@ const creation = createCreation({
   description: "",
   imageKey: "creations/user-1/pouch.jpg",
   components: [
-    { id: "body", name: "Body" },
-    { id: "closure", name: "  Closure  " },
+    { id: "body", name: "Body", location: "the large bottom part" },
+    { id: "closure", name: "  Closure  ", location: "the small flap on top" },
   ],
   createdAt: new Date("2026-03-01T09:00:00.000Z"),
 });
@@ -31,6 +29,7 @@ function scrap(id: string, name: string): Scrap {
     name,
     description: "",
     color: "Oat",
+    status: "available",
     imageKey: `scraps/user-1/${id}.jpg`,
     createdAt: new Date("2026-03-01T09:00:00.000Z"),
   };
@@ -48,52 +47,40 @@ function encodeJson(payload: unknown): Uint8Array {
   return new TextEncoder().encode(JSON.stringify(payload));
 }
 
-describe("buildFluxPrompt", () => {
-  it("names every piece and its scrap", () => {
-    const prompt = buildFluxPrompt(request);
-
-    assert.match(prompt, /Body in Linen/);
-    assert.match(prompt, /Closure in Canvas/);
-  });
-
-  it("asks to preserve the deterministic geometry", () => {
-    const prompt = buildFluxPrompt(request);
-
-    assert.match(prompt, /silhouette/);
-    assert.match(prompt, /seams/);
-    assert.match(prompt, /do not add or remove objects/i);
-  });
-});
-
 describe("buildGenerativeFluxPrompt", () => {
-  it("maps each reference image to its scrap and component", () => {
+  it("maps each reference image to its scrap, component and location", () => {
     const prompt = buildGenerativeFluxPrompt(request);
 
-    assert.match(prompt, /reference image 1 is Linen for the Body/);
-    assert.match(prompt, /reference image 2 is Canvas for the Closure/);
+    assert.match(
+      prompt,
+      /reference image 1 is Linen for the Body, located the large bottom part/,
+    );
+    assert.match(
+      prompt,
+      /reference image 2 is Canvas for the Closure, located the small flap on top/,
+    );
   });
 
-  it("lets the model decide how to apply the scrap", () => {
+  it("omits the location clause when none was given", () => {
+    const prompt = buildGenerativeFluxPrompt({
+      ...request,
+      assignments: [
+        {
+          component: { ...request.assignments[0]!.component, location: "" },
+          scrap: scrap("linen", "Linen"),
+        },
+      ],
+    });
+
+    assert.match(prompt, /reference image 1 is Linen for the Body;?\./);
+    assert.doesNotMatch(prompt, /located/);
+  });
+
+  it("keeps the silhouette and background", () => {
     const prompt = buildGenerativeFluxPrompt(request);
 
-    assert.match(prompt, /Decide yourself how each fabric wraps the object/);
     assert.match(prompt, /leave the background unchanged/);
     assert.match(prompt, /do not change the shape/i);
-  });
-});
-
-describe("selectStrategy", () => {
-  it("uses the generative strategy for up to three scraps", () => {
-    assert.equal(selectStrategy("generative", 1), "generative");
-    assert.equal(selectStrategy("generative", 3), "generative");
-  });
-
-  it("falls back to refinement when there are too many references", () => {
-    assert.equal(selectStrategy("generative", 4), "refine");
-  });
-
-  it("keeps refinement when configured explicitly", () => {
-    assert.equal(selectStrategy("refine", 1), "refine");
   });
 });
 

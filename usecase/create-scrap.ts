@@ -1,4 +1,4 @@
-import type { Scrap } from "../domain/scrap/scrap.ts";
+import type { Scrap, ScrapStatus } from "../domain/scrap/scrap.ts";
 import { createScrap as buildScrap } from "../domain/scrap/scrap.ts";
 import type { ScrapRepository } from "../domain/scrap/scrap-repository.ts";
 import { buildImageKey } from "../domain/shared/image-key.ts";
@@ -25,6 +25,7 @@ export type CreateScrapCommand = Readonly<{
   name: string;
   description: string;
   color: string;
+  status?: ScrapStatus;
   photo: ImageUpload;
 }>;
 
@@ -43,6 +44,7 @@ export function createScrapUseCase(deps: CreateScrapDeps) {
       name: command.name,
       description: command.description,
       color: command.color,
+      ...(command.status ? { status: command.status } : {}),
       imageKey,
       createdAt: deps.clock.now(),
     });

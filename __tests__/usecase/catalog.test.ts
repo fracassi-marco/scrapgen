@@ -35,6 +35,7 @@ const scrap: Scrap = {
   name: "Linen",
   description: "",
   color: "Oat",
+  status: "available",
   imageKey: "scraps/user-1/linen.jpg",
   createdAt: new Date("2026-03-01T09:00:00.000Z"),
 };

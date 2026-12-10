@@ -30,33 +30,26 @@ The same wrapper is used by `postinstall`, the `db:*` scripts, and
 | `S3_SECRET_ACCESS_KEY` | Bucket secret |
 | `S3_FORCE_PATH_STYLE` | `true` for MinIO-style endpoints, otherwise `false` |
 | `LOCAL_STORAGE_DIR` | Only used when `S3_BUCKET` is empty (local development) |
-| `IMAGE_GENERATOR` | `sharp`, `cloudflare`, or empty for auto-detect (see below) |
-| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account ID, needed for the Workers AI free tier |
-| `CLOUDFLARE_API_TOKEN` | Token with the *Workers AI* template |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account ID. Required to generate images |
+| `CLOUDFLARE_API_TOKEN` | Token with the *Workers AI* template. Required to generate images |
 | `CLOUDFLARE_AI_MODEL` | `@cf/black-forest-labs/flux-2-klein-4b` |
 | `CLOUDFLARE_AI_TIMEOUT_MS` | `90000` |
-| `CLOUDFLARE_AI_STRATEGY` | `generative` (model applies the fabrics) or `refine` |
 
-## Optional AI generation (free tier)
+## AI image generation (Cloudflare Workers AI)
 
-`SharpImageGenerator` is the default and needs no configuration. The optional
-`CloudflareFluxImageGenerator` calls FLUX.2 [klein] on **Cloudflare Workers AI**. Two strategies are available:
+Images are generated only by the `CloudflareFluxImageGenerator`, which calls
+FLUX.2 [klein] on **Cloudflare Workers AI**. There is no offline fallback.
 
-- `generative` (default): the model receives the untouched object photo as
-  image 0 and one fabric per component as images 1..3, then applies the fabrics
-  itself. This is the closest to a real try-on: it can wrap the cloth around the
-  object instead of only texturing an existing patch.
-- `refine`: the deterministic composite is sent as the only reference and the
-  model adds drape and texture. More predictable, but the flat-patch look can
-  survive. Selections with more than three components automatically use it.
-
+- The model receives the untouched object photo as image 0 and one fabric per
+  component as images 1..3, plus a prompt that names each component and the
+  location the user wrote for it. This is why a creation has at most three
+  components.
 - The free tier gives 10,000 neurons per day with no credit card; new accounts
-  are enough for a few dozen studies per day.
-- Set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` to enable it. With
-  `IMAGE_GENERATOR=""` the app switches to Cloudflare automatically when both
-  are present; `IMAGE_GENERATOR=sharp` forces the offline compositor.
-- Any failure (quota, timeout, invalid response) logs a warning and falls back
-  to the deterministic composite, so generation never fails because of the API.
+  are enough for a few dozen sketches per day.
+- `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` are required. Without them
+  the app still runs, but generating an item fails with an error in the log.
+- Any failure (quota, timeout, invalid response) is logged as an error and the
+  generation fails: nothing is stored.
 - The model is text-and-image editing, not a person/garment try-on. The prompt
   asks it to preserve silhouette, seams and colours; its output is re-applied
   inside the segmented silhouette, so the photographed background stays

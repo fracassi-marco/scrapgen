@@ -10,6 +10,11 @@ import { PrismaCreationRepository } from "./prisma/prisma-creation-repository.ts
 import { PrismaUserSettingsRepository } from "./prisma/prisma-user-settings-repository.ts";
 import { systemClock, uuidGenerator } from "./system.ts";
 import { createScrapUseCase } from "../usecase/create-scrap.ts";
+import { getScrapUseCase } from "../usecase/get-scrap.ts";
+import { updateScrapUseCase } from "../usecase/update-scrap.ts";
+import { deleteScrapUseCase } from "../usecase/delete-scrap.ts";
+import { updateCreationUseCase } from "../usecase/update-creation.ts";
+import { deleteCreationUseCase } from "../usecase/delete-creation.ts";
 import { createCreationUseCase } from "../usecase/create-creation.ts";
 import { generateItemUseCase } from "../usecase/generate-item.ts";
 import { getGenerationUseCase } from "../usecase/get-generation.ts";
@@ -50,6 +55,9 @@ export const useCases = {
     clock: systemClock,
     logger,
   }),
+  getScrap: getScrapUseCase({ scraps }),
+  updateScrap: updateScrapUseCase({ scraps, logger }),
+  deleteScrap: deleteScrapUseCase({ scraps, generations, storage, logger }),
   listCreations: listCreationsUseCase({ creations }),
   getCreation: getCreationUseCase({ creations }),
   createCreation: createCreationUseCase({
@@ -57,6 +65,17 @@ export const useCases = {
     storage,
     ids: uuidGenerator,
     clock: systemClock,
+    logger,
+  }),
+  updateCreation: updateCreationUseCase({
+    creations,
+    ids: uuidGenerator,
+    logger,
+  }),
+  deleteCreation: deleteCreationUseCase({
+    creations,
+    generations,
+    storage,
     logger,
   }),
   listGenerations: listGenerationsUseCase({ generations }),

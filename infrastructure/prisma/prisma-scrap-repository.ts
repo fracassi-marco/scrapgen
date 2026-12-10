@@ -1,6 +1,6 @@
 import type { Scrap as ScrapRow, PrismaClient } from "@prisma/client";
 
-import type { Scrap } from "../../domain/scrap/scrap.ts";
+import { isScrapStatus, type Scrap } from "../../domain/scrap/scrap.ts";
 import type { ScrapRepository } from "../../domain/scrap/scrap-repository.ts";
 
 export class PrismaScrapRepository implements ScrapRepository {
@@ -18,10 +18,32 @@ export class PrismaScrapRepository implements ScrapRepository {
         name: scrap.name,
         description: scrap.description,
         color: scrap.color,
+        status: scrap.status,
         imageKey: scrap.imageKey,
         createdAt: scrap.createdAt,
       },
     });
+  }
+
+  async update(scrap: Scrap): Promise<void> {
+    await this.prisma.scrap.updateMany({
+      where: { id: scrap.id, userId: scrap.userId },
+      data: {
+        name: scrap.name,
+        description: scrap.description,
+        color: scrap.color,
+        status: scrap.status,
+      },
+    });
+  }
+
+  async delete(id: string, userId: string): Promise<void> {
+    await this.prisma.scrap.deleteMany({ where: { id, userId } });
+  }
+
+  async findById(id: string, userId: string): Promise<Scrap | null> {
+    const row = await this.prisma.scrap.findFirst({ where: { id, userId } });
+    return row ? toDomain(row) : null;
   }
 
   async listByUser(userId: string): Promise<readonly Scrap[]> {
@@ -53,6 +75,7 @@ function toDomain(row: ScrapRow): Scrap {
     name: row.name,
     description: row.description,
     color: row.color,
+    status: isScrapStatus(row.status) ? row.status : "available",
     imageKey: row.imageKey,
     createdAt: row.createdAt,
   };

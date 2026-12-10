@@ -1,11 +1,27 @@
 import { ValidationError } from "../shared/errors.ts";
 
+export const SCRAP_STATUSES = [
+  "available",
+  "low",
+  "finished",
+  "incoming",
+] as const;
+
+export type ScrapStatus = (typeof SCRAP_STATUSES)[number];
+
+const DEFAULT_SCRAP_STATUS: ScrapStatus = "available";
+
+export function isScrapStatus(value: unknown): value is ScrapStatus {
+  return (SCRAP_STATUSES as readonly unknown[]).includes(value);
+}
+
 export type Scrap = Readonly<{
   id: string;
   userId: string;
   name: string;
   description: string;
   color: string;
+  status: ScrapStatus;
   imageKey: string;
   createdAt: Date;
 }>;
@@ -16,8 +32,16 @@ export type CreateScrapInput = Readonly<{
   name: string;
   description: string;
   color: string;
+  status?: ScrapStatus;
   imageKey: string;
   createdAt: Date;
+}>;
+
+export type ScrapChanges = Readonly<{
+  name: string;
+  description: string;
+  color: string;
+  status: ScrapStatus;
 }>;
 
 const MAX_NAME_LENGTH = 120;
@@ -65,6 +89,14 @@ export function createScrap(input: CreateScrapInput): Scrap {
     );
   }
 
+  const status = input.status ?? DEFAULT_SCRAP_STATUS;
+  if (!isScrapStatus(status)) {
+    throw new ValidationError(
+      "scrap.statusInvalid",
+      "Scrap status must be available, low, finished or incoming.",
+    );
+  }
+
   const imageKey = input.imageKey.trim();
   if (!imageKey) {
     throw new ValidationError("scrap.imageRequired", "A scrap image is required.");
@@ -76,7 +108,13 @@ export function createScrap(input: CreateScrapInput): Scrap {
     name,
     description,
     color,
+    status,
     imageKey,
     createdAt: input.createdAt,
   };
+}
+
+/** Applies edits to a scrap; identity, owner, photo and date never change. */
+export function updateScrap(scrap: Scrap, changes: ScrapChanges): Scrap {
+  return createScrap({ ...scrap, ...changes });
 }

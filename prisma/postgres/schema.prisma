@@ -13,6 +13,7 @@ model Scrap {
   name        String   @db.VarChar(120)
   description String   @db.VarChar(600)
   color       String   @db.VarChar(80)
+  status      String   @default("available") @db.VarChar(16)
   imageKey    String
   createdAt   DateTime @default(now())
 
@@ -28,6 +29,7 @@ model Creation {
   imageKey    String
   createdAt   DateTime           @default(now())
   components  CreationComponent[]
+  materials   CreationMaterial[]
 
   @@index([userId, createdAt])
   @@map("creations")
@@ -37,15 +39,25 @@ model CreationComponent {
   id            String  @id
   creationId     String
   name          String  @db.VarChar(80)
-  regionX       Float
-  regionY       Float
-  regionWidth   Float
-  regionHeight  Float
+  location     String  @default("") @db.VarChar(160)
   position      Int
   creation       Creation @relation(fields: [creationId], references: [id], onDelete: Cascade)
 
   @@index([creationId, position])
   @@map("creation_components")
+}
+
+model CreationMaterial {
+  id         String   @id
+  creationId String
+  name       String   @db.VarChar(80)
+  quantity   Float
+  unit       String   @db.VarChar(8)
+  position   Int
+  creation   Creation @relation(fields: [creationId], references: [id], onDelete: Cascade)
+
+  @@index([creationId, position])
+  @@map("creation_materials")
 }
 
 model Generation {

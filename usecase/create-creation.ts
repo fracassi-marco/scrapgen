@@ -1,4 +1,4 @@
-import type { Creation } from "../domain/creation/creation.ts";
+import type { Creation, MaterialUnit } from "../domain/creation/creation.ts";
 import { createCreation as buildCreation } from "../domain/creation/creation.ts";
 import type { CreationRepository } from "../domain/creation/creation-repository.ts";
 import { buildImageKey } from "../domain/shared/image-key.ts";
@@ -22,12 +22,13 @@ export type CreateCreationDeps = Readonly<{
 
 export type CreateCreationComponentCommand = Readonly<{
   name: string;
-  region?: Readonly<{
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-  }>;
+  location?: string;
+}>;
+
+export type CreateCreationMaterialCommand = Readonly<{
+  name: string;
+  quantity: number;
+  unit: MaterialUnit;
 }>;
 
 export type CreateCreationCommand = Readonly<{
@@ -36,6 +37,7 @@ export type CreateCreationCommand = Readonly<{
   description: string;
   photo: ImageUpload;
   components: readonly CreateCreationComponentCommand[];
+  materials?: readonly CreateCreationMaterialCommand[];
 }>;
 
 export function createCreationUseCase(deps: CreateCreationDeps) {
@@ -56,7 +58,11 @@ export function createCreationUseCase(deps: CreateCreationDeps) {
       components: command.components.map((component) => ({
         id: deps.ids.next(),
         name: component.name,
-        ...(component.region ? { region: component.region } : {}),
+        location: component.location ?? "",
+      })),
+      materials: (command.materials ?? []).map((material) => ({
+        id: deps.ids.next(),
+        ...material,
       })),
       createdAt: deps.clock.now(),
     });

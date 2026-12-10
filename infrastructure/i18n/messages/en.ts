@@ -4,7 +4,7 @@ type ErrorMessages = { [Code in ErrorCode as `error.${Code}`]: string };
 
 export const en = {
   // metadata
-  "meta.title": "Scrapgen — scrap studies for small sewing projects",
+  "meta.title": "Scrapgen — scrap sketches for small sewing projects",
   "meta.description":
     "Catalog your scraps and creations, then preview finished pieces made from your scraps.",
 
@@ -13,7 +13,7 @@ export const en = {
   "common.working": "Working…",
 
   // brand & navigation
-  "brand.tagline": "Scrap studies",
+  "brand.tagline": "Scrap sketches",
   "nav.main": "Main",
   "nav.dashboard": "Dashboard",
   "nav.scraps": "Scraps",
@@ -25,12 +25,11 @@ export const en = {
   "shell.signOut": "Sign out",
 
   // cards
-  "gallery.filter.showing": "Showing studies of {name}",
+  "gallery.filter.showing": "Showing sketches of {name}",
   "gallery.filter.clear": "Show all",
-  "creations.viewStudies": "View studies",
-  "creations.generate": "Generate a study",
+  "creations.generate": "Generate a sketch",
   "card.added": "Added {date}",
-  "card.generationAlt": "Scrap study for {name}",
+  "card.generationAlt": "Scrap sketch for {name}",
   "card.originalAlt": "Original photo of {name}",
 
   // dashboard
@@ -40,30 +39,30 @@ export const en = {
   "dashboard.title": "Your scrap playground",
   "dashboard.description":
     "Catalog what you have, describe what you make, and preview the combination before cutting into a single scrap.",
-  "dashboard.cta.generate": "New scrap study",
+  "dashboard.cta.generate": "New scrap sketch",
   "dashboard.cta.addFirst": "Add your first scrap",
-  "dashboard.stat.studies": "Studies",
+  "dashboard.stat.studies": "Sketches",
   "dashboard.stat.scrapsHint": "in your stash",
   "dashboard.stat.creationsHint": "small projects",
   "dashboard.stat.studiesHint": "scrap previews",
-  "dashboard.recent.title": "Recent studies",
+  "dashboard.recent.title": "Recent sketches",
   "dashboard.recent.description": "Your latest creation and scrap combinations.",
-  "dashboard.empty.title": "No scrap studies yet",
+  "dashboard.empty.title": "No scrap sketches yet",
   "dashboard.empty.descriptionReady":
     "Pick a creation, assign a scrap to each piece, and generate your first preview.",
   "dashboard.empty.descriptionMissing":
     "Add at least one scrap and one creation to generate your first preview.",
-  "dashboard.empty.generate": "Generate a study",
+  "dashboard.empty.generate": "Generate a sketch",
   "dashboard.empty.start": "Start with scraps",
   "dashboard.quickStart.badge": "Quick start",
-  "dashboard.quickStart.title": "Three steps to a study.",
+  "dashboard.quickStart.title": "Three steps to a sketch.",
   "dashboard.quickStart.description": "Everything stays in your mock studio.",
   "dashboard.quickStart.addScraps": "Add scraps",
   "dashboard.quickStart.mapCreation": "Map a creation",
   "dashboard.quickStart.generate": "Generate a preview",
   "dashboard.how.title": "How previews work",
   "dashboard.how.body":
-    "Each creation is split into components — body, closure, base. You choose a scrap for every piece and Scrapgen composes a scrap study on top of the creation photo.",
+    "Each creation is split into components — body, closure, base. You choose a scrap for every piece and Scrapgen composes a scrap sketch on top of the creation photo.",
   "dashboard.how.note":
     "Areas can be fine-tuned when you add a creation, so the preview follows the actual pieces.",
 
@@ -95,13 +94,14 @@ export const en = {
   "creations.empty.description":
     "Add a creation photo and name its components. A pouch might be a body plus a closure; a backpack can have a base, straps and a flap.",
   "creations.form.title": "Add a creation",
-  "creations.form.description":
-    "Start with one component for a single-scrap project, or add pieces when the item mixes scraps.",
   "creations.form.name": "Creation name",
   "creations.form.namePlaceholder": "Everyday zip pouch",
   "creations.form.notesPlaceholder":
     "Size, difficulty, what the pieces are for…",
   "creations.form.photo": "Creation photo",
+  "creations.form.removeBackground": "Remove background",
+  "creations.form.removeBackgroundHint":
+    "Works best on a plain, uniform background.",
   "creations.form.components": "Components",
   "creations.form.componentsHint":
     "Name each piece you want to dress in a different scrap.",
@@ -110,21 +110,16 @@ export const en = {
   "creations.form.removePiece": "Remove piece {index}",
   "creations.form.piecePlaceholderFirst": "Body",
   "creations.form.piecePlaceholderNext": "Closure",
-  "creations.form.area": "Area on the photo (optional)",
-  "creations.form.regionX": "X %",
-  "creations.form.regionY": "Y %",
-  "creations.form.regionWidth": "Width %",
-  "creations.form.regionHeight": "Height %",
-  "creations.form.regionAuto": "auto",
-  "creations.form.areaHelp":
-    "Leave blank to split the photo into equal horizontal bands. Set all four values to target a specific piece.",
+  "creations.form.location": "Where is it on the photo?",
+  "creations.form.locationPlaceholderFirst": "The large lower part, most of the bag",
+  "creations.form.locationPlaceholderNext": "The small flap on top of the bag",
   "creations.form.submit": "Add creation",
   "creations.form.pending": "Adding creation…",
   "creations.form.failed": "Could not add the creation. Please try again.",
 
   // generate
   "generate.eyebrow": "The combination",
-  "generate.title": "Generate a scrap study",
+  "generate.title": "Generate a scrap sketch",
   "generate.description":
     "Choose a creation and assign one scrap to each component. Scrapgen blends the scrap textures over the creation photo, then saves the preview to your gallery.",
   "generate.counts":
@@ -147,30 +142,30 @@ export const en = {
   "generate.plan.title.label": "Title (optional)",
   "generate.plan.title.hint": "Leave empty to use the creation name.",
   "generate.plan.creation": "Creation",
-  "generate.submit": "Generate scrap study",
-  "generate.pending": "Composing your study…",
+  "generate.submit": "Generate scrap sketch",
+  "generate.pending": "Composing your sketch…",
   "generate.serverNote": "Rendering happens on the server and can take a few seconds.",
   "generate.chooseCreation": "Choose a creation to generate.",
   "generate.chooseScraps": "Choose a scrap for every component.",
-  "generate.failed": "Could not generate the study. Please try again.",
+  "generate.failed": "Could not generate the sketch. Please try again.",
 
-  // gallery & study detail
+  // gallery & sketch detail
   "gallery.eyebrow": "The archive",
-  "gallery.title": "Scrap studies",
+  "gallery.title": "Scrap sketches",
   "gallery.description":
-    "Every generated preview is kept here. Open a study to see the component recipe or generate a new variation.",
-  "gallery.newStudy": "New study",
+    "Every generated preview is kept here. Open a sketch to see the component recipe or generate a new variation.",
+  "gallery.newStudy": "New sketch",
   "gallery.empty.title": "The gallery is waiting",
   "gallery.empty.description":
-    "Generate a preview by combining a creation with one or more scraps. Each study appears here automatically.",
-  "gallery.empty.action": "Generate a study",
-  "study.eyebrow": "Scrap study",
+    "Generate a preview by combining a creation with one or more scraps. Each sketch appears here automatically.",
+  "gallery.empty.action": "Generate a sketch",
+  "study.eyebrow": "Scrap sketch",
   "study.description":
     "Generated {date} from {count, plural, one {# component} other {# components}}.",
   "study.recipe.title": "Scrap recipe",
   "study.recipe.description": "One scrap was applied to each component area.",
   "study.original": "Original creation",
-  "study.details.title": "Study details",
+  "study.details.title": "Sketch details",
   "study.details.creation": "Creation",
   "study.details.components": "Components",
   "study.details.created": "Created",
@@ -210,11 +205,11 @@ export const en = {
     "Describe the body, closure or base of each small project.",
   "login.feature.preview.title": "Preview the combination",
   "login.feature.preview.description":
-    "See a finished scrap study before you cut anything.",
+    "See a finished scrap sketch before you cut anything.",
   "login.badge": "Placeholder authentication",
   "login.welcome": "Welcome back to the studio.",
   "login.intro":
-    "Sign in to catalog scraps, map creations and create new scrap studies.",
+    "Sign in to catalog scraps, map creations and create new scrap sketches.",
   "login.username": "Username",
   "login.usernamePlaceholder": "Your studio handle",
   "login.password": "Password",
@@ -262,6 +257,8 @@ export const en = {
     "The creation photo must be smaller than {maxMb} MB.",
   "error.image.invalid.scrap": "The scrap photo is not a valid image.",
   "error.image.invalid.creation": "The creation photo is not a valid image.",
+  "error.image.backgroundNotRemovable":
+    "Could not remove the background: the photo needs a plain, uniform background. Retake it or untick \"Remove background\".",
   "error.form.descriptionTooLong":
     "Description must be {max} characters or fewer.",
   "error.form.invalid": "Please check the form.",
@@ -290,10 +287,10 @@ export const en = {
   "error.creation.componentNameTooLong":
     "Component names must be {max} characters or fewer.",
   "error.creation.duplicateComponentName": "Duplicate component name: “{name}”.",
-  "error.creation.regionIncomplete":
-    "Component “{name}” needs a complete area (X, Y, width and height).",
-  "error.creation.regionOutside":
-    "Component “{name}” area must fit inside the creation image.",
+  "error.creation.componentLocationTooLong":
+    "Component locations must be {max} characters or fewer.",
+  "error.creation.componentLocationRequired":
+    "Describe where “{name}” is on the photo.",
   "error.creation.notFound": "Creation not found.",
   "error.generation.idRequired": "Generation id is required.",
   "error.generation.titleTooLong": "The title must be at most {max} characters.",
@@ -312,6 +309,91 @@ export const en = {
   "error.generation.noScrapForComponent":
     "No scrap selected for component “{name}”.",
   "error.generation.notFound": "Generation not found.",
+  // edit & delete (shared)
+  "common.edit": "Edit",
+  "common.save": "Save changes",
+  "common.delete": "Delete",
+  "common.cancel": "Cancel",
+  "common.back": "Back",
+
+  // scrap availability
+  "scraps.form.status": "Availability",
+  "scraps.status.available": "Available",
+  "scraps.status.low": "Running low",
+  "scraps.status.finished": "Used up",
+  "scraps.status.incoming": "Incoming",
+
+  // scrap edit & delete
+  "scraps.edit.eyebrow": "The stash",
+  "scraps.edit.title": "Edit scrap",
+  "scraps.edit.description":
+    "Update the details or the availability. The photo stays the same.",
+  "scraps.edit.pending": "Saving…",
+  "scraps.edit.failed": "Could not save the scrap. Please try again.",
+  "scraps.delete.title": "Delete this scrap",
+  "scraps.delete.description":
+    "The scrap leaves your stash. Studies you already generated keep their images.",
+  "scraps.delete.action": "Delete scrap",
+  "scraps.delete.confirm": "Yes, delete it",
+  "scraps.delete.pending": "Deleting…",
+  "scraps.delete.failed": "Could not delete the scrap. Please try again.",
+
+  // creation materials
+  "creations.materials.title": "Materials needed",
+  "creations.materials.hint":
+    "Fabric in m², ribbons or cords in m, accessories as pieces (buttons, hooks…).",
+  "creations.materials.add": "Add",
+  "creations.materials.item": "Item {index}",
+  "creations.materials.namePlaceholderFirst": "Main fabric",
+  "creations.materials.namePlaceholderNext": "Buttons",
+  "creations.materials.quantity": "Quantity",
+  "creations.materials.unit": "Unit",
+  "creations.materials.remove": "Remove item {index}",
+  "creations.materials.unit.m2": "m²",
+  "creations.materials.unit.m": "m",
+  "creations.materials.unit.pcs": "pcs",
+  "creations.materials.card": "Materials",
+
+  // creation edit & delete
+  "creations.edit.eyebrow": "The shapes",
+  "creations.edit.title": "Edit creation",
+  "creations.edit.description":
+    "Update the name, notes, pieces and materials. The photo stays the same.",
+  "creations.edit.pending": "Saving…",
+  "creations.edit.failed": "Could not save the creation. Please try again.",
+  "creations.delete.title": "Delete this creation",
+  "creations.delete.description":
+    "The creation leaves your catalog. Studies you already generated keep their images.",
+  "creations.delete.action": "Delete creation",
+  "creations.delete.confirm": "Yes, delete it",
+  "creations.delete.pending": "Deleting…",
+  "creations.delete.failed": "Could not delete the creation. Please try again.",
+
+  // new errors
+  "error.scrap.statusInvalid":
+    "Choose a valid availability for the scrap.",
+  "error.scrap.notFound": "Scrap not found.",
+  "error.creation.tooManyMaterials":
+    "A creation can list at most {max} materials.",
+  "error.creation.materialIdMissing": "Material {index} is missing its id.",
+  "error.creation.materialNameRequired": "Material {index} needs a name.",
+  "error.creation.materialNameTooLong":
+    "Material names must be {max} characters or fewer.",
+  "error.creation.materialUnitInvalid":
+    "Material “{name}” has an invalid unit.",
+  "error.creation.materialQuantityInvalid":
+    "Material “{name}” needs a quantity greater than zero.",
+  "error.creation.materialPiecesWhole":
+    "Material “{name}” must be a whole number of pieces.",
+  // creation detail
+  "creations.detail.eyebrow": "The shapes",
+  "creations.detail.pieces": "Pieces",
+  "creations.detail.studies": "Sketches",
+  "creations.detail.studiesDescription":
+    "Every scrap sketch made from this creation.",
+  "creations.detail.emptyTitle": "No sketches yet",
+  "creations.detail.emptyDescription":
+    "Pick a scrap for each piece and generate the first preview.",
 } satisfies ErrorMessages & Record<string, string>;
 
 export type MessageKey = keyof typeof en;
