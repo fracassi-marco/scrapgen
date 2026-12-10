@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useActionState, useState } from "react";
 
 import { initialFormState } from "@/app/form-state";
+import { useT } from "@/components/i18n-provider";
 import { FormError } from "@/components/form-error";
 import { SubmitButton } from "@/components/submit-button";
 import {
@@ -14,31 +15,39 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { imageUrl } from "@/lib/images";
 import { generateItemAction } from "./actions.ts";
 import type {
-  GenerateFabricOption,
-  GeneratePatternOption,
+  GenerateScrapOption,
+  GenerateCreationOption,
 } from "./types.ts";
 
 export function GenerateForm({
-  patterns,
-  fabrics,
+  creations,
+  scraps,
+  initialCreationId,
 }: {
-  patterns: readonly GeneratePatternOption[];
-  fabrics: readonly GenerateFabricOption[];
+  creations: readonly GenerateCreationOption[];
+  scraps: readonly GenerateScrapOption[];
+  initialCreationId?: string;
 }) {
+  const t = useT();
   const [state, formAction] = useActionState(
     generateItemAction,
     initialFormState,
   );
-  const [patternId, setPatternId] = useState(patterns[0]?.id ?? "");
-  const selectedPattern =
-    patterns.find((pattern) => pattern.id === patternId) ?? patterns[0];
+  const [creationId, setCreationId] = useState(
+    creations.find((creation) => creation.id === initialCreationId)?.id ??
+      creations[0]?.id ??
+      "",
+  );
+  const selectedCreation =
+    creations.find((creation) => creation.id === creationId) ?? creations[0];
 
-  if (!selectedPattern) {
+  if (!selectedCreation) {
     return null;
   }
 
@@ -50,10 +59,10 @@ export function GenerateForm({
       <div className="space-y-4">
         <Card className="overflow-hidden">
           <div className="relative aspect-[4/3] bg-muted">
-            {selectedPattern.imageKey ? (
+            {selectedCreation.imageKey ? (
               <Image
-                src={imageUrl(selectedPattern.imageKey)}
-                alt={selectedPattern.name}
+                src={imageUrl(selectedCreation.imageKey)}
+                alt={selectedCreation.name}
                 fill
                 sizes="(max-width: 1024px) 100vw, 55vw"
                 unoptimized
@@ -67,28 +76,28 @@ export function GenerateForm({
           </div>
           <CardContent className="p-4 sm:p-5 sm:pt-5">
             <p className="text-xs font-semibold tracking-[0.16em] text-muted-foreground uppercase">
-              Pattern photo
+              {t("generate.creationPhoto")}
             </p>
             <h2 className="mt-1.5 font-serif text-2xl">
-              {selectedPattern.name}
+              {selectedCreation.name}
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              {selectedPattern.components.length} component
-              {selectedPattern.components.length === 1 ? "" : "s"} will receive
-              a fabric. Each patch is blended over its area of the photo.
+              {t("generate.willReceive", {
+                count: selectedCreation.components.length,
+              })}
             </p>
           </CardContent>
         </Card>
 
         <div className="grid gap-2 sm:grid-cols-2">
-          {fabrics.slice(0, 6).map((fabric) => (
+          {scraps.slice(0, 6).map((scrap) => (
             <div
-              key={fabric.id}
+              key={scrap.id}
               className="flex items-center gap-2 rounded-xl border border-border/70 bg-card/60 px-2.5 py-2"
             >
               <span className="relative size-8 shrink-0 overflow-hidden rounded-lg bg-muted">
                 <Image
-                  src={imageUrl(fabric.imageKey)}
+                  src={imageUrl(scrap.imageKey)}
                   alt=""
                   fill
                   sizes="32px"
@@ -97,10 +106,10 @@ export function GenerateForm({
                 />
               </span>
               <div className="min-w-0">
-                <p className="truncate text-xs font-medium">{fabric.name}</p>
-                {fabric.color ? (
+                <p className="truncate text-xs font-medium">{scrap.name}</p>
+                {scrap.color ? (
                   <p className="truncate text-[11px] text-muted-foreground">
-                    {fabric.color}
+                    {scrap.color}
                   </p>
                 ) : null}
               </div>
@@ -111,31 +120,44 @@ export function GenerateForm({
 
       <Card>
         <CardHeader>
-          <CardTitle>Build the fabric plan</CardTitle>
+          <CardTitle>{t("generate.plan.title")}</CardTitle>
           <CardDescription>
-            Pick a pattern, then dress each component with one of your fabrics.
+            {t("generate.plan.description")}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           <div className="space-y-2">
-            <Label htmlFor="patternId">Pattern</Label>
+            <Label htmlFor="creationId">{t("generate.plan.creation")}</Label>
             <Select
-              id="patternId"
-              name="patternId"
-              value={patternId}
-              onChange={(event) => setPatternId(event.target.value)}
+              id="creationId"
+              name="creationId"
+              value={creationId}
+              onChange={(event) => setCreationId(event.target.value)}
               required
             >
-              {patterns.map((pattern) => (
-                <option key={pattern.id} value={pattern.id}>
-                  {pattern.name}
+              {creations.map((creation) => (
+                <option key={creation.id} value={creation.id}>
+                  {creation.name}
                 </option>
               ))}
             </Select>
           </div>
 
+          <div className="space-y-2">
+            <Label htmlFor="title">{t("generate.plan.title.label")}</Label>
+            <Input
+              id="title"
+              name="title"
+              maxLength={120}
+              placeholder={selectedCreation.name}
+            />
+            <p className="text-xs text-muted-foreground">
+              {t("generate.plan.title.hint")}
+            </p>
+          </div>
+
           <div className="space-y-3">
-            {selectedPattern.components.map((component, index) => (
+            {selectedCreation.components.map((component, index) => (
               <div
                 key={component.id}
                 className="rounded-xl border border-border/70 bg-muted/30 p-3"
@@ -145,23 +167,23 @@ export function GenerateForm({
                     {index + 1}
                   </span>
                   <Label
-                    htmlFor={`fabric-${component.id}`}
+                    htmlFor={`scrap-${component.id}`}
                     className="flex-1"
                   >
                     {component.name}
                   </Label>
                 </div>
                 <Select
-                  id={`fabric-${component.id}`}
-                  name={`fabric:${component.id}`}
+                  id={`scrap-${component.id}`}
+                  name={`scrap:${component.id}`}
                   required
-                  defaultValue={fabrics[0]?.id ?? ""}
+                  defaultValue={scraps[0]?.id ?? ""}
                   className="mt-2 bg-card"
                 >
-                  {fabrics.map((fabric) => (
-                    <option key={fabric.id} value={fabric.id}>
-                      {fabric.name}
-                      {fabric.color ? ` — ${fabric.color}` : ""}
+                  {scraps.map((scrap) => (
+                    <option key={scrap.id} value={scrap.id}>
+                      {scrap.name}
+                      {scrap.color ? ` — ${scrap.color}` : ""}
                     </option>
                   ))}
                 </Select>
@@ -174,13 +196,13 @@ export function GenerateForm({
           <SubmitButton
             size="lg"
             className="w-full"
-            pendingLabel="Composing your study…"
+            pendingLabel={t("generate.pending")}
           >
             <Sparkles />
-            Generate fabric study
+            {t("generate.submit")}
           </SubmitButton>
           <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
-            Rendering happens on the server and can take a few seconds.
+            {t("generate.serverNote")}
           </p>
         </CardContent>
       </Card>

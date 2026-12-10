@@ -23,18 +23,18 @@ describe("image keys", () => {
 
   it("builds namespaced keys", () => {
     assert.equal(
-      buildImageKey("fabrics", "mock-user", "file-1", "image/png"),
-      "fabrics/mock-user/file-1.png",
+      buildImageKey("scraps", "mock-user", "file-1", "image/png"),
+      "scraps/mock-user/file-1.png",
     );
   });
 
   it("rejects path traversal in ids", () => {
     assert.throws(
-      () => buildImageKey("patterns", "../user", "file-1", "image/png"),
+      () => buildImageKey("creations", "../user", "file-1", "image/png"),
       /Invalid owner id/,
     );
     assert.throws(
-      () => buildImageKey("patterns", "mock-user", "../file", "image/png"),
+      () => buildImageKey("creations", "mock-user", "../file", "image/png"),
       /Invalid file id/,
     );
   });

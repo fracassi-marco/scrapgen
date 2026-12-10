@@ -2,9 +2,22 @@
 
 import { ImagePlus, X } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useId, useRef, useState } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type DragEvent,
+} from "react";
 
+import { useT } from "@/components/i18n-provider";
 import { cn } from "@/lib/utils";
+
+const ACCEPTED_TYPES: readonly string[] = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+];
 
 export function ImageFileInput({
   name,
@@ -15,9 +28,30 @@ export function ImageFileInput({
   label: string;
   hint?: string;
 }) {
+  const t = useT();
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
+
+  function showFile(file: File | undefined) {
+    setPreview(file ? URL.createObjectURL(file) : null);
+  }
+
+  function handleDrop(event: DragEvent<HTMLLabelElement>) {
+    event.preventDefault();
+    setDragging(false);
+    const file = [...event.dataTransfer.files].find((candidate) =>
+      ACCEPTED_TYPES.includes(candidate.type),
+    );
+    if (!file || !inputRef.current) {
+      return;
+    }
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    inputRef.current.files = transfer.files;
+    showFile(file);
+  }
 
   useEffect(() => {
     return () => {
@@ -48,34 +82,41 @@ export function ImageFileInput({
             className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
           >
             <X className="size-3" />
-            Remove
+            {t("image.remove")}
           </button>
         ) : null}
       </div>
 
       <label
         htmlFor={id}
+        onDragOver={(event) => {
+          event.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={handleDrop}
         className={cn(
           "group relative mt-2 flex cursor-pointer items-center justify-center overflow-hidden rounded-2xl border border-dashed border-input bg-white/50 transition-colors hover:border-primary/50 hover:bg-white/80",
+          dragging && "border-primary bg-accent/60",
           preview ? "aspect-[4/3]" : "h-36",
         )}
       >
         {preview ? (
           <Image
             src={preview}
-            alt="Selected photo preview"
+            alt={t("image.previewAlt")}
             fill
             unoptimized
-            className="object-cover"
+            className="object-contain"
           />
         ) : (
           <span className="flex flex-col items-center gap-2 px-5 text-center">
             <span className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors group-hover:bg-accent group-hover:text-foreground">
               <ImagePlus className="size-4" />
             </span>
-            <span className="text-sm font-medium">Choose a photo</span>
+            <span className="text-sm font-medium">{t("image.choose")}</span>
             <span className="text-xs text-muted-foreground">
-              {hint ?? "JPEG, PNG or WebP · up to 8 MB"}
+              {hint ?? t("image.hint")}
             </span>
           </span>
         )}
@@ -94,7 +135,7 @@ export function ImageFileInput({
           if (preview) {
             URL.revokeObjectURL(preview);
           }
-          setPreview(file ? URL.createObjectURL(file) : null);
+          showFile(file);
         }}
       />
     </div>

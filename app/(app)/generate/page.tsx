@@ -7,93 +7,109 @@ import { PageHeader } from "@/components/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { requireUser } from "@/infrastructure/auth/session.ts";
 import { useCases } from "@/infrastructure/container.ts";
+import { getTranslator } from "@/infrastructure/i18n/server.ts";
 import { GenerateForm } from "./generate-form.tsx";
 import type {
-  GenerateFabricOption,
-  GeneratePatternOption,
+  GenerateScrapOption,
+  GenerateCreationOption,
 } from "./types.ts";
 
-export const metadata: Metadata = {
-  title: "Generate",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslator();
+  return { title: t("nav.generate") };
+}
 
-export default async function GeneratePage() {
+export default async function GeneratePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ creation?: string | string[] }>;
+}) {
   const user = await requireUser();
-  const [patterns, fabrics] = await Promise.all([
-    useCases.listPatterns({ actor: user }),
-    useCases.listFabrics({ actor: user }),
+  const t = await getTranslator();
+  const { creation: requested } = await searchParams;
+  const initialCreationId = typeof requested === "string" ? requested : undefined;
+  const [creations, scraps] = await Promise.all([
+    useCases.listCreations({ actor: user }),
+    useCases.listScraps({ actor: user }),
   ]);
 
-  const patternOptions: GeneratePatternOption[] = patterns.map((pattern) => ({
-    id: pattern.id,
-    name: pattern.name,
-    imageKey: pattern.imageKey,
-    components: pattern.components.map((component) => ({
+  const creationOptions: GenerateCreationOption[] = creations.map((creation) => ({
+    id: creation.id,
+    name: creation.name,
+    imageKey: creation.imageKey,
+    components: creation.components.map((component) => ({
       id: component.id,
       name: component.name,
     })),
   }));
 
-  const fabricOptions: GenerateFabricOption[] = fabrics.map((fabric) => ({
-    id: fabric.id,
-    name: fabric.name,
-    color: fabric.color,
-    imageKey: fabric.imageKey,
+  const scrapOptions: GenerateScrapOption[] = scraps.map((scrap) => ({
+    id: scrap.id,
+    name: scrap.name,
+    color: scrap.color,
+    imageKey: scrap.imageKey,
   }));
 
-  const missingFabrics = fabrics.length === 0;
-  const missingPatterns = patterns.length === 0;
+  const missingScraps = scraps.length === 0;
+  const missingCreations = creations.length === 0;
 
   return (
     <>
       <PageHeader
-        eyebrow="The combination"
-        title="Generate a fabric study"
-        description="Choose a pattern and assign one fabric to each component. Scrapgen blends the fabric textures over the pattern photo, then saves the preview to your gallery."
+        eyebrow={t("generate.eyebrow")}
+        title={t("generate.title")}
+        description={t("generate.description")}
       >
         <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card/70 px-3 py-1.5 text-xs font-medium text-muted-foreground">
           <Sparkles className="size-3.5 text-primary" />
-          {patterns.length} patterns · {fabrics.length} fabrics
+          {t("generate.counts", {
+            creations: creations.length,
+            scraps: scraps.length,
+          })}
         </span>
       </PageHeader>
 
-      {missingFabrics || missingPatterns ? (
+      {missingScraps || missingCreations ? (
         <div className="grid gap-4 md:grid-cols-2">
-          {missingFabrics ? (
+          {missingScraps ? (
             <EmptyState
               icon={Shirt}
-              title="Add a fabric first"
-              description="The generator needs at least one fabric photo to dress the pattern."
+              title={t("generate.missingScrap.title")}
+              description={t("generate.missingScrap.description")}
               action={
-                <Link href="/fabrics" className={buttonVariants()}>
+                <Link href="/scraps" className={buttonVariants()}>
                   <Shirt />
-                  Go to fabrics
+                  {t("generate.missingScrap.action")}
                 </Link>
               }
             />
           ) : null}
-          {missingPatterns ? (
+          {missingCreations ? (
             <EmptyState
               icon={Ruler}
-              title="Add a pattern first"
-              description="A pattern photo and its components tell the generator where each fabric goes."
+              title={t("generate.missingCreation.title")}
+              description={t("generate.missingCreation.description")}
               action={
-                <Link href="/patterns" className={buttonVariants()}>
+                <Link href="/creations" className={buttonVariants()}>
                   <Ruler />
-                  Go to patterns
+                  {t("generate.missingCreation.action")}
                 </Link>
               }
             />
           ) : null}
         </div>
       ) : (
-        <GenerateForm patterns={patternOptions} fabrics={fabricOptions} />
+        <GenerateForm
+          creations={creationOptions}
+          scraps={scrapOptions}
+          initialCreationId={initialCreationId}
+        />
       )}
 
-      {patterns.length === 0 && fabrics.length === 0 ? (
+      {creations.length === 0 && scraps.length === 0 ? (
         <div className="mt-6 flex items-center justify-center gap-2 text-xs text-muted-foreground">
           <ImageIcon className="size-3.5" />
-          Previews are stored privately in your gallery.
+          {t("generate.privateNote")}
         </div>
       ) : null}
     </>

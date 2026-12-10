@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 
+import { getTranslator } from "@/infrastructure/i18n/server.ts";
 import { readString } from "@/infrastructure/forms/form-fields.ts";
 import { useCases } from "@/infrastructure/container.ts";
 import { setSessionCookie } from "@/infrastructure/auth/session.ts";
@@ -17,9 +18,8 @@ export async function loginAction(
   });
 
   if (!user) {
-    return {
-      error: "Incorrect username or password. Use the demo credentials below.",
-    };
+    const t = await getTranslator();
+    return { error: t("login.invalid") };
   }
 
   await setSessionCookie(user);

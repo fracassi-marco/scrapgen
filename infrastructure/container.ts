@@ -4,27 +4,31 @@ import { createImageGenerator } from "./images/create-image-generator.ts";
 import { createImageStorage } from "./images/create-image-storage.ts";
 import { createLogger } from "./logger.ts";
 import { getPrismaClient } from "./prisma/client.ts";
-import { PrismaFabricRepository } from "./prisma/prisma-fabric-repository.ts";
+import { PrismaScrapRepository } from "./prisma/prisma-scrap-repository.ts";
 import { PrismaGenerationRepository } from "./prisma/prisma-generation-repository.ts";
-import { PrismaPatternRepository } from "./prisma/prisma-pattern-repository.ts";
+import { PrismaCreationRepository } from "./prisma/prisma-creation-repository.ts";
+import { PrismaUserSettingsRepository } from "./prisma/prisma-user-settings-repository.ts";
 import { systemClock, uuidGenerator } from "./system.ts";
-import { createFabricUseCase } from "../usecase/create-fabric.ts";
-import { createPatternUseCase } from "../usecase/create-pattern.ts";
+import { createScrapUseCase } from "../usecase/create-scrap.ts";
+import { createCreationUseCase } from "../usecase/create-creation.ts";
 import { generateItemUseCase } from "../usecase/generate-item.ts";
 import { getGenerationUseCase } from "../usecase/get-generation.ts";
-import { getPatternUseCase } from "../usecase/get-pattern.ts";
-import { listFabricsUseCase } from "../usecase/list-fabrics.ts";
+import { getCreationUseCase } from "../usecase/get-creation.ts";
+import { listScrapsUseCase } from "../usecase/list-scraps.ts";
 import { listGenerationsUseCase } from "../usecase/list-generations.ts";
-import { listPatternsUseCase } from "../usecase/list-patterns.ts";
+import { listCreationsUseCase } from "../usecase/list-creations.ts";
 import { signInUseCase } from "../usecase/sign-in.ts";
+import { getUserSettingsUseCase } from "../usecase/get-user-settings.ts";
+import { updateUserSettingsUseCase } from "../usecase/update-user-settings.ts";
 
 const env = readEnv();
 const logger = createLogger();
 const prisma = getPrismaClient();
 
-const fabrics = new PrismaFabricRepository(prisma);
-const patterns = new PrismaPatternRepository(prisma);
+const scraps = new PrismaScrapRepository(prisma);
+const creations = new PrismaCreationRepository(prisma);
 const generations = new PrismaGenerationRepository(prisma);
+const settings = new PrismaUserSettingsRepository(prisma);
 const storage = createImageStorage(logger);
 const generator = createImageGenerator(env, storage, logger);
 
@@ -36,18 +40,20 @@ const authenticator = new MockAuthenticator({
 
 export const useCases = {
   signIn: signInUseCase({ authenticator, logger }),
-  listFabrics: listFabricsUseCase({ fabrics }),
-  createFabric: createFabricUseCase({
-    fabrics,
+  getUserSettings: getUserSettingsUseCase({ settings }),
+  updateUserSettings: updateUserSettingsUseCase({ settings, logger }),
+  listScraps: listScrapsUseCase({ scraps }),
+  createScrap: createScrapUseCase({
+    scraps,
     storage,
     ids: uuidGenerator,
     clock: systemClock,
     logger,
   }),
-  listPatterns: listPatternsUseCase({ patterns }),
-  getPattern: getPatternUseCase({ patterns }),
-  createPattern: createPatternUseCase({
-    patterns,
+  listCreations: listCreationsUseCase({ creations }),
+  getCreation: getCreationUseCase({ creations }),
+  createCreation: createCreationUseCase({
+    creations,
     storage,
     ids: uuidGenerator,
     clock: systemClock,
@@ -56,8 +62,8 @@ export const useCases = {
   listGenerations: listGenerationsUseCase({ generations }),
   getGeneration: getGenerationUseCase({ generations }),
   generateItem: generateItemUseCase({
-    patterns,
-    fabrics,
+    creations,
+    scraps,
     generations,
     generator,
     storage,

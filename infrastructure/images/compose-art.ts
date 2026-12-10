@@ -1,23 +1,18 @@
 import sharp from "sharp";
 
-import type { GenerationAssignment } from "../../domain/generation/generation.ts";
 import type { ImageGenerationRequest } from "../../domain/generation/image-generator.ts";
-import type { PatternRegion } from "../../domain/pattern/pattern.ts";
-import type { ImageStorage, Logger } from "../../domain/shared/ports.ts";
+import type { CreationRegion } from "../../domain/creation/creation.ts";
+import type { ImageStorage } from "../../domain/shared/ports.ts";
 import { detectObjectMask, type ObjectMask } from "./object-mask.ts";
 
 export const ART_SIZE = 1200;
-const LEGEND_HEIGHT = 214;
-const TOTAL_HEIGHT = ART_SIZE + LEGEND_HEIGHT;
-const PADDING = 56;
-const MAX_LEGEND_SWATCHES = 5;
 
 export type ComposedArt = Readonly<{
-  /** 1200px square: the pattern photo dressed with the chosen fabrics. */
+  /** 1200px square: the creation photo dressed with the chosen scraps. */
   art: Buffer;
-  /** 1200px square: the pattern photo alone, before any fabric is applied. */
+  /** 1200px square: the creation photo alone, before any scrap is applied. */
   base: Buffer;
-  /** Object silhouette of the pattern photo, or null when it cannot be detected. */
+  /** Object silhouette of the creation photo, or null when it cannot be detected. */
   mask: Buffer | null;
 }>;
 
@@ -28,30 +23,24 @@ type CompositeLayer = {
   blend?: "over" | "multiply";
 };
 
-type Swatch = {
-  componentName: string;
-  fabricName: string;
-  dataUri: string;
-};
-
 /**
- * Renders the deterministic 1200px square "art" band: the pattern photo with
- * each component region dressed in its chosen fabric.
+ * Renders the deterministic 1200px square "art" band: the creation photo with
+ * each component region dressed in its chosen scrap.
  */
 export async function composeArt(
   request: ImageGenerationRequest,
   storage: ImageStorage,
 ): Promise<ComposedArt> {
-  const [patternFile, ...fabricFiles] = await Promise.all([
-    storage.get(request.pattern.imageKey),
+  const [creationFile, ...scrapFiles] = await Promise.all([
+    storage.get(request.creation.imageKey),
     ...request.assignments.map((assignment) =>
-      storage.get(assignment.fabric.imageKey),
+      storage.get(assignment.scrap.imageKey),
     ),
   ]);
 
-  const objectMask = await detectObjectMask(patternFile.bytes, ART_SIZE);
+  const objectMask = await detectObjectMask(creationFile.bytes, ART_SIZE);
 
-  const base = await sharp(patternFile.bytes)
+  const base = await sharp(creationFile.bytes)
     .rotate()
     .resize(ART_SIZE, ART_SIZE, {
       fit: "contain",
@@ -65,8 +54,8 @@ export async function composeArt(
 
   for (let index = 0; index < request.assignments.length; index += 1) {
     const assignment = request.assignments[index];
-    const fabricFile = fabricFiles[index];
-    if (!assignment || !fabricFile) {
+    const scrapFile = scrapFiles[index];
+    if (!assignment || !scrapFile) {
       continue;
     }
 
@@ -75,7 +64,7 @@ export async function composeArt(
       continue;
     }
 
-    const fabric = await sharp(fabricFile.bytes)
+    const scrap = await sharp(scrapFile.bytes)
       .rotate()
       .resize(rectangle.width, rectangle.height, {
         fit: "cover",
@@ -85,8 +74,8 @@ export async function composeArt(
       .png()
       .toBuffer();
 
-    const patch = await maskedPatch(fabric, rectangle, 0.6, objectMask);
-    const tint = await maskedPatch(fabric, rectangle, 0.5, objectMask);
+    const patch = await maskedPatch(scrap, rectangle, 0.6, objectMask);
+    const tint = await maskedPatch(scrap, rectangle, 0.5, objectMask);
 
     layers.push({
       input: patch,
@@ -101,7 +90,7 @@ export async function composeArt(
       top: rectangle.top,
     });
 
-    // A rectangular outline only makes sense when the fabric is a rectangle.
+    // A rectangular outline only makes sense when the scrap is a rectangle.
     // On a segmented object it would draw a sticker border across the photo.
     if (!objectMask) {
       layers.push({
@@ -142,81 +131,12 @@ export async function composeArt(
   return { art, base, mask: objectMask?.png ?? null };
 }
 
-/**
- * Appends the white legend band (pattern name, component and fabric swatches)
- * under the art band and encodes the final study as JPEG.
- */
-export async function composeStudy(
-  art: Buffer,
-  request: ImageGenerationRequest,
-  storage: ImageStorage,
-  logger: Logger,
-): Promise<Buffer> {
-  const swatches = await Promise.all(
-    request.assignments
-      .slice(0, MAX_LEGEND_SWATCHES)
-      .map((assignment) => renderSwatch(assignment, storage)),
-  );
-  const hiddenCount = Math.max(
-    0,
-    request.assignments.length - swatches.length,
-  );
-
-  const legend = Buffer.from(
-    renderLegend({
-      patternName: request.pattern.name,
-      componentCount: request.assignments.length,
-      swatches,
-      hiddenCount,
-    }),
-  );
-
-  const output = await sharp({
-    create: {
-      width: ART_SIZE,
-      height: TOTAL_HEIGHT,
-      channels: 3,
-      background: "#ffffff",
-    },
-  })
-    .composite([
-      { input: art, left: 0, top: 0 },
-      { input: legend, left: 0, top: ART_SIZE },
-    ])
-    .jpeg({ quality: 92, mozjpeg: true })
-    .toBuffer();
-
-  logger.debug(
-    {
-      patternId: request.pattern.id,
-      components: request.assignments.length,
-      bytes: output.byteLength,
-    },
-    "composite image rendered",
-  );
-
-  return output;
+/** Encodes the final study as JPEG: the art square, with no extra band. */
+export async function encodeStudy(art: Buffer): Promise<Buffer> {
+  return sharp(art).jpeg({ quality: 92, mozjpeg: true }).toBuffer();
 }
 
-async function renderSwatch(
-  assignment: GenerationAssignment,
-  storage: ImageStorage,
-): Promise<Swatch> {
-  const file = await storage.get(assignment.fabric.imageKey);
-  const buffer = await sharp(file.bytes)
-    .rotate()
-    .resize(64, 64, { fit: "cover", position: "centre" })
-    .png()
-    .toBuffer();
-
-  return {
-    componentName: assignment.component.name,
-    fabricName: assignment.fabric.name,
-    dataUri: `data:image/png;base64,${buffer.toString("base64")}`,
-  };
-}
-
-function toPixels(region: PatternRegion): {
+function toPixels(region: CreationRegion): {
   left: number;
   top: number;
   width: number;
@@ -236,7 +156,7 @@ function toPixels(region: PatternRegion): {
 }
 
 async function maskedPatch(
-  fabric: Buffer,
+  scrap: Buffer,
   rectangle: { left: number; top: number; width: number; height: number },
   opacity: number,
   objectMask: ObjectMask | null,
@@ -264,7 +184,7 @@ async function maskedPatch(
     layers.push({ input: cropped, blend: "dest-in" });
   }
 
-  return sharp(fabric).composite(layers).png().toBuffer();
+  return sharp(scrap).composite(layers).png().toBuffer();
 }
 
 function cornerRadius(rectangle: { width: number; height: number }): number {
@@ -272,51 +192,6 @@ function cornerRadius(rectangle: { width: number; height: number }): number {
     4,
     Math.round(Math.min(rectangle.width, rectangle.height) * 0.04),
   );
-}
-
-function renderLegend(input: {
-  patternName: string;
-  componentCount: number;
-  swatches: readonly Swatch[];
-  hiddenCount: number;
-}): string {
-  const columns = input.swatches.length + (input.hiddenCount > 0 ? 1 : 0);
-  const available = ART_SIZE - PADDING * 2;
-  const columnWidth = columns > 0 ? available / columns : available;
-  const swatchSize = 58;
-  const textWidth = Math.max(90, columnWidth - swatchSize - 20);
-  const maxLabelCharacters = Math.max(8, Math.floor(textWidth / 8.2));
-
-  const swatchMarkup = input.swatches
-    .map((swatch, index) => {
-      const x = PADDING + index * columnWidth;
-      const y = 104;
-      return `
-        <clipPath id="swatch-clip-${index}">
-          <rect x="${x}" y="${y}" width="${swatchSize}" height="${swatchSize}" rx="14" />
-        </clipPath>
-        <image href="${swatch.dataUri}" x="${x}" y="${y}" width="${swatchSize}" height="${swatchSize}" preserveAspectRatio="xMidYMid slice" clip-path="url(#swatch-clip-${index})" />
-        <rect x="${x}" y="${y}" width="${swatchSize}" height="${swatchSize}" rx="14" fill="none" stroke="#20261f" stroke-opacity="0.12" />
-        <text x="${x + swatchSize + 14}" y="${y + 24}" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#20261f">${escapeXml(truncate(swatch.componentName, maxLabelCharacters))}</text>
-        <text x="${x + swatchSize + 14}" y="${y + 46}" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#6f756a">${escapeXml(truncate(swatch.fabricName, maxLabelCharacters))}</text>
-      `;
-    })
-    .join("");
-
-  const hiddenMarkup =
-    input.hiddenCount > 0
-      ? `<text x="${PADDING + input.swatches.length * columnWidth}" y="${104 + swatchSize / 2 + 5}" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#6f756a">+${input.hiddenCount} more</text>`
-      : "";
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${ART_SIZE}" height="${LEGEND_HEIGHT}">
-    <rect width="${ART_SIZE}" height="${LEGEND_HEIGHT}" fill="#ffffff" />
-    <line x1="${PADDING}" y1="0.5" x2="${ART_SIZE - PADDING}" y2="0.5" stroke="#e4ded2" />
-    <text x="${PADDING}" y="58" font-family="Georgia, 'Times New Roman', serif" font-size="34" fill="#20261f">${escapeXml(truncate(input.patternName, 52))}</text>
-    <text x="${PADDING}" y="84" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#6f756a">Fabric study · ${input.componentCount} ${input.componentCount === 1 ? "component" : "components"}</text>
-    <text x="${ART_SIZE - PADDING}" y="58" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="12" letter-spacing="3" fill="#9a9f94">SCRAPGEN</text>
-    ${swatchMarkup}
-    ${hiddenMarkup}
-  </svg>`;
 }
 
 function truncate(value: string, maxLength: number): string {

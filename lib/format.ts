@@ -1,9 +1,9 @@
-const dateFormatter = new Intl.DateTimeFormat("en", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-});
+import type { Locale } from "@/domain/user/locale";
 
-export function formatDate(date: Date): string {
-  return dateFormatter.format(date);
+export function formatDate(date: Date, locale: Locale): string {
+  return new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(date);
 }

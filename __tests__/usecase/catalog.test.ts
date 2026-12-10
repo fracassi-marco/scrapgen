@@ -1,102 +1,102 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import type { Fabric } from "../../domain/fabric/fabric.ts";
+import type { Scrap } from "../../domain/scrap/scrap.ts";
 import {
   createGeneration,
   planGeneration,
 } from "../../domain/generation/generation.ts";
-import { createPattern } from "../../domain/pattern/pattern.ts";
+import { createCreation } from "../../domain/creation/creation.ts";
 import { getGenerationUseCase } from "../../usecase/get-generation.ts";
-import { getPatternUseCase } from "../../usecase/get-pattern.ts";
-import { listFabricsUseCase } from "../../usecase/list-fabrics.ts";
+import { getCreationUseCase } from "../../usecase/get-creation.ts";
+import { listScrapsUseCase } from "../../usecase/list-scraps.ts";
 import { listGenerationsUseCase } from "../../usecase/list-generations.ts";
-import { listPatternsUseCase } from "../../usecase/list-patterns.ts";
+import { listCreationsUseCase } from "../../usecase/list-creations.ts";
 import {
-  InMemoryFabricRepository,
+  InMemoryScrapRepository,
   InMemoryGenerationRepository,
-  InMemoryPatternRepository,
+  InMemoryCreationRepository,
   user,
 } from "../support/fakes.ts";
 
-const pattern = createPattern({
-  id: "pattern-1",
+const creation = createCreation({
+  id: "creation-1",
   userId: user.id,
   name: "Pouch",
   description: "",
-  imageKey: "patterns/user-1/pouch.jpg",
+  imageKey: "creations/user-1/pouch.jpg",
   components: [{ id: "body", name: "Body" }],
   createdAt: new Date("2026-03-01T09:00:00.000Z"),
 });
 
-const fabric: Fabric = {
+const scrap: Scrap = {
   id: "linen",
   userId: user.id,
   name: "Linen",
   description: "",
   color: "Oat",
-  imageKey: "fabrics/user-1/linen.jpg",
+  imageKey: "scraps/user-1/linen.jpg",
   createdAt: new Date("2026-03-01T09:00:00.000Z"),
 };
 
 const generation = createGeneration({
   id: "generation-1",
   userId: user.id,
-  pattern,
+  creation,
   imageKey: "generations/user-1/result.jpg",
   assignments: planGeneration({
-    pattern,
-    fabrics: [fabric],
-    selections: [{ componentId: "body", fabricId: "linen" }],
+    creation,
+    scraps: [scrap],
+    selections: [{ componentId: "body", scrapId: "linen" }],
   }),
   createdAt: new Date("2026-03-01T09:00:00.000Z"),
 });
 
 describe("catalog use cases", () => {
-  it("lists only the actor's fabrics", async () => {
-    const fabrics = new InMemoryFabricRepository();
-    fabrics.items.push(
-      fabric,
-      { ...fabric, id: "other", userId: "user-2" },
+  it("lists only the actor's scraps", async () => {
+    const scraps = new InMemoryScrapRepository();
+    scraps.items.push(
+      scrap,
+      { ...scrap, id: "other", userId: "user-2" },
     );
 
-    const result = await listFabricsUseCase({ fabrics })({ actor: user });
+    const result = await listScrapsUseCase({ scraps })({ actor: user });
 
     assert.deepEqual(result.map((item) => item.id), ["linen"]);
   });
 
-  it("lists only the actor's patterns", async () => {
-    const patterns = new InMemoryPatternRepository();
-    patterns.items.push(
-      pattern,
-      { ...pattern, id: "other", userId: "user-2" },
+  it("lists only the actor's creations", async () => {
+    const creations = new InMemoryCreationRepository();
+    creations.items.push(
+      creation,
+      { ...creation, id: "other", userId: "user-2" },
     );
 
-    const result = await listPatternsUseCase({ patterns })({ actor: user });
+    const result = await listCreationsUseCase({ creations })({ actor: user });
 
-    assert.deepEqual(result.map((item) => item.id), ["pattern-1"]);
+    assert.deepEqual(result.map((item) => item.id), ["creation-1"]);
   });
 
-  it("finds a pattern owned by the actor", async () => {
-    const patterns = new InMemoryPatternRepository();
-    patterns.items.push(pattern);
+  it("finds a creation owned by the actor", async () => {
+    const creations = new InMemoryCreationRepository();
+    creations.items.push(creation);
 
-    const found = await getPatternUseCase({ patterns })({
+    const found = await getCreationUseCase({ creations })({
       actor: user,
-      patternId: "pattern-1",
+      creationId: "creation-1",
     });
 
     assert.equal(found.name, "Pouch");
   });
 
-  it("throws when the pattern does not belong to the actor", async () => {
-    const patterns = new InMemoryPatternRepository();
-    patterns.items.push(pattern);
+  it("throws when the creation does not belong to the actor", async () => {
+    const creations = new InMemoryCreationRepository();
+    creations.items.push(creation);
 
     await assert.rejects(
-      getPatternUseCase({ patterns })({
+      getCreationUseCase({ creations })({
         actor: { id: "user-2", username: "other" },
-        patternId: "pattern-1",
+        creationId: "creation-1",
       }),
       (error: unknown) =>
         error instanceof Error && error.name === "NotFoundError",
@@ -116,7 +116,7 @@ describe("catalog use cases", () => {
       actor: user,
       generationId: "generation-1",
     });
-    assert.equal(found.patternName, "Pouch");
+    assert.equal(found.creationName, "Pouch");
   });
 
   it("throws when a generation is not found", async () => {

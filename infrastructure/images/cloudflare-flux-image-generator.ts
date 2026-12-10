@@ -10,7 +10,7 @@ import type {
   Logger,
 } from "../../domain/shared/ports.ts";
 import type { CloudflareFluxStrategy } from "../env.ts";
-import { ART_SIZE, composeArt, composeStudy } from "./compose-art.ts";
+import { ART_SIZE, composeArt, encodeStudy } from "./compose-art.ts";
 
 /**
  * FLUX.2 [klein] on Workers AI requires every reference image to be smaller
@@ -20,7 +20,7 @@ import { ART_SIZE, composeArt, composeStudy } from "./compose-art.ts";
  */
 const REFERENCE_SIZE = 480;
 const MAX_REFERENCE_IMAGES = 4;
-const MAX_GENERATIVE_FABRICS = MAX_REFERENCE_IMAGES - 1;
+const MAX_GENERATIVE_SCRAPS = MAX_REFERENCE_IMAGES - 1;
 const MAX_PROMPT_PIECES = 8;
 const MAX_PROMPT_NAME_LENGTH = 60;
 
@@ -67,11 +67,11 @@ export class CloudflareFluxImageGenerator implements ImageGenerator {
     try {
       generated =
         strategy === "generative"
-          ? await this.applyFabrics(base, mask, request)
+          ? await this.applyScraps(base, mask, request)
           : await this.refine(art, mask, request);
       this.logger.info(
         {
-          patternId: request.pattern.id,
+          creationId: request.creation.id,
           model: this.config.model,
           strategy,
           segmented: mask !== null,
@@ -81,7 +81,7 @@ export class CloudflareFluxImageGenerator implements ImageGenerator {
     } catch (error) {
       this.logger.warn(
         {
-          patternId: request.pattern.id,
+          creationId: request.creation.id,
           model: this.config.model,
           strategy,
           error,
@@ -91,12 +91,7 @@ export class CloudflareFluxImageGenerator implements ImageGenerator {
       generated = art;
     }
 
-    const output = await composeStudy(
-      generated,
-      request,
-      this.storage,
-      this.logger,
-    );
+    const output = await encodeStudy(generated);
 
     return { bytes: new Uint8Array(output), contentType: "image/jpeg" };
   }
@@ -110,11 +105,11 @@ export class CloudflareFluxImageGenerator implements ImageGenerator {
     if (this.config.strategy === "generative" && strategy === "refine") {
       this.logger.warn(
         {
-          patternId: request.pattern.id,
+          creationId: request.creation.id,
           assignments: request.assignments.length,
-          max: MAX_GENERATIVE_FABRICS,
+          max: MAX_GENERATIVE_SCRAPS,
         },
-        "too many fabrics for the generative strategy, refining the deterministic composite",
+        "too many scraps for the generative strategy, refining the deterministic composite",
       );
     }
 
@@ -125,7 +120,7 @@ export class CloudflareFluxImageGenerator implements ImageGenerator {
    * Generative path: the model sees the object photo alone (image 0) and one
    * fabric per component (images 1..3), and applies the fabrics itself.
    */
-  private async applyFabrics(
+  private async applyScraps(
     base: Buffer,
     mask: Buffer | null,
     request: ImageGenerationRequest,
@@ -133,7 +128,7 @@ export class CloudflareFluxImageGenerator implements ImageGenerator {
     const references: Buffer[] = [await toReference(base, "fill")];
 
     for (const assignment of request.assignments) {
-      const file = await this.storage.get(assignment.fabric.imageKey);
+      const file = await this.storage.get(assignment.scrap.imageKey);
       references.push(await toReference(file.bytes, "cover"));
     }
 
@@ -208,7 +203,7 @@ export function selectStrategy(
   if (configured !== "generative") {
     return "refine";
   }
-  return assignmentCount <= MAX_GENERATIVE_FABRICS ? "generative" : "refine";
+  return assignmentCount <= MAX_GENERATIVE_SCRAPS ? "generative" : "refine";
 }
 
 /**
@@ -219,10 +214,10 @@ export function buildGenerativeFluxPrompt(
   request: ImageGenerationRequest,
 ): string {
   const mapping = request.assignments
-    .slice(0, MAX_GENERATIVE_FABRICS)
+    .slice(0, MAX_GENERATIVE_SCRAPS)
     .map(
       (assignment, index) =>
-        `reference image ${index + 1} is ${promptName(assignment.fabric.name)} for the ${promptName(assignment.component.name)}`,
+        `reference image ${index + 1} is ${promptName(assignment.scrap.name)} for the ${promptName(assignment.component.name)}`,
     )
     .join("; ");
 
@@ -245,7 +240,7 @@ export function buildFluxPrompt(request: ImageGenerationRequest): string {
     .slice(0, MAX_PROMPT_PIECES)
     .map(
       (assignment) =>
-        `${promptName(assignment.component.name)} in ${promptName(assignment.fabric.name)}`,
+        `${promptName(assignment.component.name)} in ${promptName(assignment.scrap.name)}`,
     )
     .join(", ");
 

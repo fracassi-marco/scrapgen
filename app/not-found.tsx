@@ -2,8 +2,10 @@ import { Scissors } from "lucide-react";
 import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
+import { getTranslator } from "@/infrastructure/i18n/server.ts";
 
-export default function NotFoundPage() {
+export default async function NotFoundPage() {
+  const t = await getTranslator();
   return (
     <main className="paper-texture flex min-h-screen items-center justify-center px-5">
       <div className="max-w-md text-center">
@@ -11,17 +13,16 @@ export default function NotFoundPage() {
           <Scissors className="size-6" />
         </span>
         <p className="mt-6 text-xs font-semibold tracking-[0.24em] text-primary uppercase">
-          404 · Loose thread
+          {t("notFound.eyebrow")}
         </p>
         <h1 className="mt-3 font-serif text-4xl tracking-tight">
-          This piece is not in the pattern.
+          {t("notFound.title")}
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-          The page you are looking for may have been moved, deleted or never
-          existed.
+          {t("notFound.description")}
         </p>
         <Link href="/dashboard" className={buttonVariants({ className: "mt-6" })}>
-          Back to the studio
+          {t("notFound.back")}
         </Link>
       </div>
     </main>

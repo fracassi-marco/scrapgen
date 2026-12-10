@@ -19,7 +19,7 @@ export function getGenerationUseCase(deps: GetGenerationDeps) {
       command.actor.id,
     );
     if (!generation) {
-      throw new NotFoundError("Generation not found.");
+      throw new NotFoundError("generation.notFound", "Generation not found.");
     }
     return generation;
   };

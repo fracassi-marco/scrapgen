@@ -1,28 +1,28 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import type { Fabric } from "../../domain/fabric/fabric.ts";
-import { createPattern } from "../../domain/pattern/pattern.ts";
+import type { Scrap } from "../../domain/scrap/scrap.ts";
+import { createCreation } from "../../domain/creation/creation.ts";
 import { generateItemUseCase } from "../../usecase/generate-item.ts";
 import {
   FailingGenerationRepository,
   FakeImageGenerator,
   FakeImageStorage,
   fixedClock,
-  InMemoryFabricRepository,
+  InMemoryScrapRepository,
   InMemoryGenerationRepository,
-  InMemoryPatternRepository,
+  InMemoryCreationRepository,
   RecordingLogger,
   SequenceIds,
   user,
 } from "../support/fakes.ts";
 
-const pattern = createPattern({
-  id: "pattern-1",
+const creation = createCreation({
+  id: "creation-1",
   userId: user.id,
   name: "Pouch",
   description: "",
-  imageKey: "patterns/user-1/pouch.jpg",
+  imageKey: "creations/user-1/pouch.jpg",
   components: [
     { id: "body", name: "Body" },
     { id: "closure", name: "Closure" },
@@ -30,39 +30,39 @@ const pattern = createPattern({
   createdAt: new Date("2026-03-01T09:00:00.000Z"),
 });
 
-const linen: Fabric = {
+const linen: Scrap = {
   id: "linen",
   userId: user.id,
   name: "Linen",
   description: "",
   color: "Oat",
-  imageKey: "fabrics/user-1/linen.jpg",
+  imageKey: "scraps/user-1/linen.jpg",
   createdAt: new Date("2026-03-01T09:00:00.000Z"),
 };
 
-const cotton: Fabric = {
+const cotton: Scrap = {
   id: "cotton",
   userId: user.id,
   name: "Cotton",
   description: "",
   color: "Rust",
-  imageKey: "fabrics/user-1/cotton.jpg",
+  imageKey: "scraps/user-1/cotton.jpg",
   createdAt: new Date("2026-03-01T09:00:00.000Z"),
 };
 
 function setup() {
-  const patterns = new InMemoryPatternRepository();
-  const fabrics = new InMemoryFabricRepository();
+  const creations = new InMemoryCreationRepository();
+  const scraps = new InMemoryScrapRepository();
   const generations = new InMemoryGenerationRepository();
   const storage = new FakeImageStorage();
   const generator = new FakeImageGenerator();
   const logger = new RecordingLogger();
-  patterns.items.push(pattern);
-  fabrics.items.push(linen, cotton);
+  creations.items.push(creation);
+  scraps.items.push(linen, cotton);
 
   const useCase = generateItemUseCase({
-    patterns,
-    fabrics,
+    creations,
+    scraps,
     generations,
     generator,
     storage,
@@ -71,7 +71,7 @@ function setup() {
     logger,
   });
 
-  return { patterns, fabrics, generations, storage, generator, logger, useCase };
+  return { creations, scraps, generations, storage, generator, logger, useCase };
 }
 
 describe("generateItemUseCase", () => {
@@ -80,17 +80,17 @@ describe("generateItemUseCase", () => {
 
     const generation = await useCase({
       actor: user,
-      patternId: "pattern-1",
+      creationId: "creation-1",
       selections: [
-        { componentId: "body", fabricId: "linen" },
-        { componentId: "closure", fabricId: "cotton" },
+        { componentId: "body", scrapId: "linen" },
+        { componentId: "closure", scrapId: "cotton" },
       ],
     });
 
-    assert.equal(generation.patternName, "Pouch");
+    assert.equal(generation.creationName, "Pouch");
     assert.equal(generation.components.length, 2);
-    assert.equal(generation.components[0]?.fabricName, "Linen");
-    assert.equal(generation.components[1]?.fabricName, "Cotton");
+    assert.equal(generation.components[0]?.scrapName, "Linen");
+    assert.equal(generation.components[1]?.scrapName, "Cotton");
     assert.ok(generation.imageKey.startsWith(`generations/${user.id}/`));
     assert.equal(generation.imageKey.endsWith(".jpg"), true);
     assert.equal(generations.items.length, 1);
@@ -98,20 +98,36 @@ describe("generateItemUseCase", () => {
     assert.equal(storage.putCalls[0]?.file.contentType, "image/jpeg");
     assert.equal(generator.requests.length, 1);
     assert.deepEqual(
-      generator.requests[0]?.assignments.map((assignment) => assignment.fabric.id),
+      generator.requests[0]?.assignments.map((assignment) => assignment.scrap.id),
       ["linen", "cotton"],
     );
     assert.deepEqual(logger.messages("info"), ["item generated"]);
     assert.equal(logger.entries[0]?.context.generationId, generation.id);
   });
 
-  it("rejects an unknown pattern", async () => {
+  it("saves the optional custom title", async () => {
+    const { useCase } = setup();
+
+    const generation = await useCase({
+      actor: user,
+      creationId: "creation-1",
+      title: "Summer bag",
+      selections: [
+        { componentId: "body", scrapId: "linen" },
+        { componentId: "closure", scrapId: "cotton" },
+      ],
+    });
+
+    assert.equal(generation.title, "Summer bag");
+  });
+
+  it("rejects an unknown creation", async () => {
     const { storage, generator, useCase } = setup();
 
     await assert.rejects(
       useCase({
         actor: user,
-        patternId: "missing",
+        creationId: "missing",
         selections: [],
       }),
       (error: unknown) =>
@@ -127,8 +143,8 @@ describe("generateItemUseCase", () => {
     await assert.rejects(
       useCase({
         actor: user,
-        patternId: "pattern-1",
-        selections: [{ componentId: "body", fabricId: "linen" }],
+        creationId: "creation-1",
+        selections: [{ componentId: "body", scrapId: "linen" }],
       }),
       /every component/,
     );
@@ -143,10 +159,10 @@ describe("generateItemUseCase", () => {
     await assert.rejects(
       useCase({
         actor: user,
-        patternId: "pattern-1",
+        creationId: "creation-1",
         selections: [
-          { componentId: "body", fabricId: "linen" },
-          { componentId: "closure", fabricId: "cotton" },
+          { componentId: "body", scrapId: "linen" },
+          { componentId: "closure", scrapId: "cotton" },
         ],
       }),
       /render failed/,
@@ -158,15 +174,15 @@ describe("generateItemUseCase", () => {
   });
 
   it("removes the rendered image when the database write fails", async () => {
-    const patterns = new InMemoryPatternRepository();
-    const fabrics = new InMemoryFabricRepository();
+    const creations = new InMemoryCreationRepository();
+    const scraps = new InMemoryScrapRepository();
     const storage = new FakeImageStorage();
-    patterns.items.push(pattern);
-    fabrics.items.push(linen, cotton);
+    creations.items.push(creation);
+    scraps.items.push(linen, cotton);
 
     const useCase = generateItemUseCase({
-      patterns,
-      fabrics,
+      creations,
+      scraps,
       generations: new FailingGenerationRepository(),
       generator: new FakeImageGenerator(),
       storage,
@@ -178,10 +194,10 @@ describe("generateItemUseCase", () => {
     await assert.rejects(
       useCase({
         actor: user,
-        patternId: "pattern-1",
+        creationId: "creation-1",
         selections: [
-          { componentId: "body", fabricId: "linen" },
-          { componentId: "closure", fabricId: "cotton" },
+          { componentId: "body", scrapId: "linen" },
+          { componentId: "closure", scrapId: "cotton" },
         ],
       }),
       /database unavailable/,

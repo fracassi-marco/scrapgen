@@ -7,7 +7,7 @@ import type {
   ImageStorage,
   Logger,
 } from "../../domain/shared/ports.ts";
-import { composeArt, composeStudy } from "./compose-art.ts";
+import { composeArt, encodeStudy } from "./compose-art.ts";
 
 /**
  * Deterministic, offline compositor. It is the default engine and the fallback
@@ -25,12 +25,7 @@ export class SharpImageGenerator implements ImageGenerator {
 
   async generate(request: ImageGenerationRequest): Promise<GeneratedImage> {
     const { art } = await composeArt(request, this.storage);
-    const output = await composeStudy(
-      art,
-      request,
-      this.storage,
-      this.logger,
-    );
+    const output = await encodeStudy(art);
 
     return { bytes: new Uint8Array(output), contentType: "image/jpeg" };
   }

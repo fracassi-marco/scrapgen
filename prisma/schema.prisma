@@ -10,7 +10,7 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model Fabric {
+model Scrap {
   id          String   @id
   userId      String
   name        String
@@ -20,42 +20,44 @@ model Fabric {
   createdAt   DateTime @default(now())
 
   @@index([userId, createdAt])
-  @@map("fabrics")
+  @@map("scraps")
 }
 
-model Pattern {
+model Creation {
   id          String             @id
   userId      String
   name        String
   description String
   imageKey    String
   createdAt   DateTime           @default(now())
-  components  PatternComponent[]
+  components  CreationComponent[]
 
   @@index([userId, createdAt])
-  @@map("patterns")
+  @@map("creations")
 }
 
-model PatternComponent {
+model CreationComponent {
   id           String  @id
-  patternId    String
+  creationId    String
   name         String
   regionX      Float
   regionY      Float
   regionWidth  Float
   regionHeight Float
   position     Int
-  pattern      Pattern @relation(fields: [patternId], references: [id], onDelete: Cascade)
+  creation      Creation @relation(fields: [creationId], references: [id], onDelete: Cascade)
 
-  @@index([patternId, position])
-  @@map("pattern_components")
+  @@index([creationId, position])
+  @@map("creation_components")
 }
 
 model Generation {
   id          String                @id
   userId      String
-  patternId   String
-  patternName String
+  creationId   String
+  creationName String
+  title        String   @default("")
+  creationImageKey String @default("")
   imageKey    String
   createdAt   DateTime              @default(now())
   components  GenerationComponent[]
@@ -69,12 +71,20 @@ model GenerationComponent {
   generationId   String
   componentId    String
   componentName  String
-  fabricId       String
-  fabricName     String
-  fabricImageKey String
+  scrapId       String
+  scrapName     String
+  scrapImageKey String
   position       Int
   generation     Generation @relation(fields: [generationId], references: [id], onDelete: Cascade)
 
   @@index([generationId, position])
   @@map("generation_components")
+}
+
+model UserSettings {
+  userId    String   @id
+  language  String
+  updatedAt DateTime @updatedAt
+
+  @@map("user_settings")
 }

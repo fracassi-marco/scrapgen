@@ -1,138 +1,199 @@
-import type { Fabric } from "../fabric/fabric.ts";
-import type { Pattern, PatternComponent } from "../pattern/pattern.ts";
+import type { Scrap } from "../scrap/scrap.ts";
+import type { Creation, CreationComponent } from "../creation/creation.ts";
 import { NotFoundError, ValidationError } from "../shared/errors.ts";
 
-export type FabricSelection = Readonly<{
+export type ScrapSelection = Readonly<{
   componentId: string;
-  fabricId: string;
+  scrapId: string;
 }>;
 
 export type GenerationAssignment = Readonly<{
-  component: PatternComponent;
-  fabric: Fabric;
+  component: CreationComponent;
+  scrap: Scrap;
 }>;
 
 type GenerationComponent = Readonly<{
   id: string;
   componentId: string;
   componentName: string;
-  fabricId: string;
-  fabricName: string;
-  fabricImageKey: string;
+  scrapId: string;
+  scrapName: string;
+  scrapImageKey: string;
   position: number;
 }>;
 
 export type Generation = Readonly<{
   id: string;
   userId: string;
-  patternId: string;
-  patternName: string;
+  creationId: string;
+  creationName: string;
+  /** Optional custom title chosen by the user; empty when none was given. */
+  title: string;
+  /** Snapshot of the original creation photo. Empty when it is unknown. */
+  creationImageKey: string;
   imageKey: string;
   components: readonly GenerationComponent[];
   createdAt: Date;
 }>;
 
 export type PlanGenerationInput = Readonly<{
-  pattern: Pattern;
-  fabrics: readonly Fabric[];
-  selections: readonly FabricSelection[];
+  creation: Creation;
+  scraps: readonly Scrap[];
+  selections: readonly ScrapSelection[];
 }>;
 
 export type CreateGenerationInput = Readonly<{
   id: string;
   userId: string;
-  pattern: Pattern;
+  creation: Creation;
   imageKey: string;
   assignments: readonly GenerationAssignment[];
   createdAt: Date;
+  title?: string;
 }>;
+
+const MAX_TITLE_LENGTH = 120;
+
+/** The title shown to users: the custom one, or the creation name. */
+export function generationTitle(
+  generation: Pick<Generation, "title" | "creationName">,
+): string {
+  return generation.title || generation.creationName;
+}
 
 export function planGeneration(
   input: PlanGenerationInput,
 ): readonly GenerationAssignment[] {
   const components = new Map(
-    input.pattern.components.map((component) => [component.id, component]),
+    input.creation.components.map((component) => [component.id, component]),
   );
-  const fabrics = new Map(input.fabrics.map((fabric) => [fabric.id, fabric]));
-  const selected = new Map<string, Fabric>();
+  const scraps = new Map(input.scraps.map((scrap) => [scrap.id, scrap]));
+  const selected = new Map<string, Scrap>();
 
   for (const selection of input.selections) {
     const component = components.get(selection.componentId);
     if (!component) {
       throw new ValidationError(
-        "The selection contains an unknown pattern component.",
+        "generation.unknownComponent",
+        "The selection contains an unknown creation component.",
       );
     }
     if (selected.has(selection.componentId)) {
       throw new ValidationError(
+        "generation.componentSelectedTwice",
         `Component "${component.name}" was selected more than once.`,
+        { name: component.name },
       );
     }
 
-    const fabric = fabrics.get(selection.fabricId);
-    if (!fabric) {
+    const scrap = scraps.get(selection.scrapId);
+    if (!scrap) {
       throw new ValidationError(
-        "One of the selected fabrics is not in your catalog.",
+        "generation.scrapNotInCatalog",
+        "One of the selected scraps is not in your catalog.",
       );
     }
-    if (fabric.userId !== input.pattern.userId) {
+    if (scrap.userId !== input.creation.userId) {
       throw new ValidationError(
-        "One of the selected fabrics does not belong to this workshop.",
+        "generation.scrapNotOwned",
+        "One of the selected scraps does not belong to this workshop.",
       );
     }
 
-    selected.set(selection.componentId, fabric);
+    selected.set(selection.componentId, scrap);
   }
 
-  if (selected.size !== input.pattern.components.length) {
-    throw new ValidationError("Choose a fabric for every component.");
+  if (selected.size !== input.creation.components.length) {
+    throw new ValidationError(
+      "generation.scrapRequired",
+      "Choose a scrap for every component.",
+    );
   }
 
-  return [...input.pattern.components]
+  return [...input.creation.components]
     .sort((left, right) => left.position - right.position)
     .map((component) => {
-      const fabric = selected.get(component.id);
-      if (!fabric) {
+      const scrap = selected.get(component.id);
+      if (!scrap) {
         throw new NotFoundError(
-          `No fabric selected for component "${component.name}".`,
+          "generation.noScrapForComponent",
+          `No scrap selected for component "${component.name}".`,
+          { name: component.name },
         );
       }
-      return { component, fabric };
+      return { component, scrap };
     });
 }
 
 export function createGeneration(input: CreateGenerationInput): Generation {
   const id = input.id.trim();
   if (!id) {
-    throw new ValidationError("Generation id is required.");
+    throw new ValidationError("generation.idRequired", "Generation id is required.");
+  }
+
+  const title = (input.title ?? "").trim();
+  if ([...title].length > MAX_TITLE_LENGTH) {
+    throw new ValidationError(
+      "generation.titleTooLong",
+      `The title must be at most ${MAX_TITLE_LENGTH} characters.`,
+      { max: MAX_TITLE_LENGTH },
+    );
   }
 
   const imageKey = input.imageKey.trim();
   if (!imageKey) {
-    throw new ValidationError("A generation image is required.");
+    throw new ValidationError(
+      "generation.imageRequired",
+      "A generation image is required.",
+    );
   }
 
   if (input.assignments.length === 0) {
-    throw new ValidationError("A generation needs at least one component.");
+    throw new ValidationError(
+      "generation.componentsRequired",
+      "A generation needs at least one component.",
+    );
   }
 
   const components = input.assignments.map((assignment, index) => ({
     id: `${id}-${index + 1}`,
     componentId: assignment.component.id,
     componentName: assignment.component.name,
-    fabricId: assignment.fabric.id,
-    fabricName: assignment.fabric.name,
-    fabricImageKey: assignment.fabric.imageKey,
+    scrapId: assignment.scrap.id,
+    scrapName: assignment.scrap.name,
+    scrapImageKey: assignment.scrap.imageKey,
     position: index,
   }));
 
   return {
     id,
     userId: input.userId,
-    patternId: input.pattern.id,
-    patternName: input.pattern.name,
+    creationId: input.creation.id,
+    creationName: input.creation.name,
+    title,
+    creationImageKey: input.creation.imageKey,
     imageKey,
     components,
     createdAt: input.createdAt,
   };
+}
+
+/**
+ * Reorders generations so those of the same creation sit next to each other.
+ * Groups follow the position of their first (newest) item and the relative
+ * order inside each group is preserved.
+ */
+export function groupByCreation<T extends Readonly<{ creationId: string }>>(
+  generations: readonly T[],
+): readonly T[] {
+  const groups = new Map<string, T[]>();
+  for (const generation of generations) {
+    const group = groups.get(generation.creationId);
+    if (group) {
+      group.push(generation);
+    } else {
+      groups.set(generation.creationId, [generation]);
+    }
+  }
+  return [...groups.values()].flat();
 }

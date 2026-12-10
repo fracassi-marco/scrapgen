@@ -24,43 +24,47 @@ import {
 } from "@/components/ui/card";
 import { requireUser } from "@/infrastructure/auth/session.ts";
 import { useCases } from "@/infrastructure/container.ts";
+import type { Translator } from "@/infrastructure/i18n/translator.ts";
 import { cn } from "@/lib/utils";
+import { getTranslator } from "@/infrastructure/i18n/server.ts";
 
-export const metadata: Metadata = {
-  title: "Dashboard",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslator();
+  return { title: t("nav.dashboard") };
+}
 
 export default async function DashboardPage() {
   const user = await requireUser();
-  const [fabrics, patterns, generations] = await Promise.all([
-    useCases.listFabrics({ actor: user }),
-    useCases.listPatterns({ actor: user }),
+  const t = await getTranslator();
+  const [scraps, creations, generations] = await Promise.all([
+    useCases.listScraps({ actor: user }),
+    useCases.listCreations({ actor: user }),
     useCases.listGenerations({ actor: user }),
   ]);
 
   const recent = generations.slice(0, 4);
-  const canGenerate = fabrics.length > 0 && patterns.length > 0;
+  const canGenerate = scraps.length > 0 && creations.length > 0;
 
   const stats = [
     {
-      href: "/fabrics",
-      label: "Fabrics",
-      value: fabrics.length,
-      hint: "in your stash",
+      href: "/scraps",
+      label: t("nav.scraps"),
+      value: scraps.length,
+      hint: t("dashboard.stat.scrapsHint"),
       icon: Shirt,
     },
     {
-      href: "/patterns",
-      label: "Patterns",
-      value: patterns.length,
-      hint: "small projects",
+      href: "/creations",
+      label: t("nav.creations"),
+      value: creations.length,
+      hint: t("dashboard.stat.creationsHint"),
       icon: Ruler,
     },
     {
       href: "/generations",
-      label: "Studies",
+      label: t("dashboard.stat.studies"),
       value: generations.length,
-      hint: "fabric previews",
+      hint: t("dashboard.stat.studiesHint"),
       icon: Images,
     },
   ];
@@ -68,16 +72,16 @@ export default async function DashboardPage() {
   return (
     <>
       <PageHeader
-        eyebrow={greeting(user.username)}
-        title="Your fabric playground"
-        description="Catalog what you have, describe what you make, and preview the combination before cutting into a single scrap."
+        eyebrow={greeting(t, user.username)}
+        title={t("dashboard.title")}
+        description={t("dashboard.description")}
       >
         <Link
-          href={canGenerate ? "/generate" : "/fabrics"}
+          href={canGenerate ? "/generate" : "/scraps"}
           className={cn(buttonVariants({ size: "lg" }))}
         >
           {canGenerate ? <Sparkles /> : <Plus />}
-          {canGenerate ? "New fabric study" : "Add your first fabric"}
+          {canGenerate ? t("dashboard.cta.generate") : t("dashboard.cta.addFirst")}
         </Link>
       </PageHeader>
 
@@ -116,10 +120,10 @@ export default async function DashboardPage() {
           <div className="mb-4 flex items-end justify-between gap-4">
             <div>
               <h2 className="font-serif text-2xl tracking-tight">
-                Recent studies
+                {t("dashboard.recent.title")}
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Your latest pattern and fabric combinations.
+                {t("dashboard.recent.description")}
               </p>
             </div>
             {generations.length > 0 ? (
@@ -127,7 +131,7 @@ export default async function DashboardPage() {
                 href="/generations"
                 className="group inline-flex items-center gap-1.5 text-sm font-medium text-primary"
               >
-                Gallery
+                {t("nav.gallery")}
                 <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
               </Link>
             ) : null}
@@ -146,19 +150,21 @@ export default async function DashboardPage() {
           ) : (
             <EmptyState
               icon={CircleDashed}
-              title="No fabric studies yet"
+              title={t("dashboard.empty.title")}
               description={
                 canGenerate
-                  ? "Pick a pattern, assign a fabric to each piece, and generate your first preview."
-                  : "Add at least one fabric and one pattern to generate your first preview."
+                  ? t("dashboard.empty.descriptionReady")
+                  : t("dashboard.empty.descriptionMissing")
               }
               action={
                 <Link
-                  href={canGenerate ? "/generate" : "/fabrics"}
+                  href={canGenerate ? "/generate" : "/scraps"}
                   className={cn(buttonVariants())}
                 >
                   <Sparkles />
-                  {canGenerate ? "Generate a study" : "Start with fabrics"}
+                  {canGenerate
+                    ? t("dashboard.empty.generate")
+                    : t("dashboard.empty.start")}
                 </Link>
               }
             />
@@ -169,30 +175,30 @@ export default async function DashboardPage() {
           <Card className="overflow-hidden border-0 bg-secondary text-secondary-foreground">
             <CardHeader>
               <Badge className="w-fit bg-primary text-primary-foreground">
-                Quick start
+                {t("dashboard.quickStart.badge")}
               </Badge>
               <CardTitle className="mt-2 text-2xl text-secondary-foreground">
-                Three steps to a study.
+                {t("dashboard.quickStart.title")}
               </CardTitle>
               <CardDescription className="text-secondary-foreground/70">
-                Everything stays in your mock studio.
+                {t("dashboard.quickStart.description")}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
               {[
                 {
-                  href: "/fabrics",
-                  label: "Add fabrics",
-                  done: fabrics.length > 0,
+                  href: "/scraps",
+                  label: t("dashboard.quickStart.addScraps"),
+                  done: scraps.length > 0,
                 },
                 {
-                  href: "/patterns",
-                  label: "Map a pattern",
-                  done: patterns.length > 0,
+                  href: "/creations",
+                  label: t("dashboard.quickStart.mapCreation"),
+                  done: creations.length > 0,
                 },
                 {
                   href: "/generate",
-                  label: "Generate a preview",
+                  label: t("dashboard.quickStart.generate"),
                   done: generations.length > 0,
                 },
               ].map((step, index) => (
@@ -222,18 +228,15 @@ export default async function DashboardPage() {
             <CardHeader className="pb-2">
               <CardTitle className="flex items-center gap-2 text-lg">
                 <Ruler className="size-4 text-primary" />
-                How previews work
+                {t("dashboard.how.title")}
               </CardTitle>
             </CardHeader>
             <CardContent>
               <p className="text-sm leading-relaxed text-muted-foreground">
-                Each pattern is split into components — body, closure, base. You
-                choose a fabric for every piece and Scrapgen composes a fabric
-                study on top of the pattern photo.
+                {t("dashboard.how.body")}
               </p>
               <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-                Areas can be fine-tuned when you create a pattern, so the preview
-                follows the actual pieces.
+                {t("dashboard.how.note")}
               </p>
             </CardContent>
           </Card>
@@ -243,9 +246,12 @@ export default async function DashboardPage() {
   );
 }
 
-function greeting(username: string): string {
+function greeting(t: Translator, name: string): string {
   const hour = new Date().getHours();
-  const part =
-    hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-  return `${part}, ${username}`;
+  if (hour < 12) {
+    return t("dashboard.greeting.morning", { name });
+  }
+  return hour < 18
+    ? t("dashboard.greeting.afternoon", { name })
+    : t("dashboard.greeting.evening", { name });
 }

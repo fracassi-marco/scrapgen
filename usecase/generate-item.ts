@@ -1,6 +1,6 @@
-import type { FabricRepository } from "../domain/fabric/fabric-repository.ts";
+import type { ScrapRepository } from "../domain/scrap/scrap-repository.ts";
 import type {
-  FabricSelection,
+  ScrapSelection,
   Generation,
 } from "../domain/generation/generation.ts";
 import {
@@ -9,7 +9,7 @@ import {
 } from "../domain/generation/generation.ts";
 import type { GenerationRepository } from "../domain/generation/generation-repository.ts";
 import type { ImageGenerator } from "../domain/generation/image-generator.ts";
-import type { PatternRepository } from "../domain/pattern/pattern-repository.ts";
+import type { CreationRepository } from "../domain/creation/creation-repository.ts";
 import { NotFoundError } from "../domain/shared/errors.ts";
 import { buildImageKey, extensionForImage } from "../domain/shared/image-key.ts";
 import type {
@@ -22,8 +22,8 @@ import type { User } from "../domain/user/user.ts";
 import { discardImage } from "./support/discard-image.ts";
 
 export type GenerateItemDeps = Readonly<{
-  patterns: PatternRepository;
-  fabrics: FabricRepository;
+  creations: CreationRepository;
+  scraps: ScrapRepository;
   generations: GenerationRepository;
   generator: ImageGenerator;
   storage: ImageStorage;
@@ -34,36 +34,37 @@ export type GenerateItemDeps = Readonly<{
 
 export type GenerateItemCommand = Readonly<{
   actor: User;
-  patternId: string;
-  selections: readonly FabricSelection[];
+  creationId: string;
+  selections: readonly ScrapSelection[];
+  title?: string;
 }>;
 
 export function generateItemUseCase(deps: GenerateItemDeps) {
   return async (command: GenerateItemCommand): Promise<Generation> => {
-    const pattern = await deps.patterns.findById(
-      command.patternId,
+    const creation = await deps.creations.findById(
+      command.creationId,
       command.actor.id,
     );
-    if (!pattern) {
-      throw new NotFoundError("Pattern not found.");
+    if (!creation) {
+      throw new NotFoundError("creation.notFound", "Creation not found.");
     }
 
-    const fabricIds = [
-      ...new Set(command.selections.map((selection) => selection.fabricId)),
+    const scrapIds = [
+      ...new Set(command.selections.map((selection) => selection.scrapId)),
     ];
-    const fabrics = await deps.fabrics.findByIds(fabricIds, command.actor.id);
+    const scraps = await deps.scraps.findByIds(scrapIds, command.actor.id);
     const assignments = planGeneration({
-      pattern,
-      fabrics,
+      creation,
+      scraps,
       selections: command.selections,
     });
 
     let image: Awaited<ReturnType<ImageGenerator["generate"]>>;
     try {
-      image = await deps.generator.generate({ pattern, assignments });
+      image = await deps.generator.generate({ creation, assignments });
     } catch (error) {
       deps.logger.error(
-        { patternId: pattern.id, userId: command.actor.id, error },
+        { creationId: creation.id, userId: command.actor.id, error },
         "item generation failed",
       );
       throw error;
@@ -89,15 +90,16 @@ export function generateItemUseCase(deps: GenerateItemDeps) {
       generation = createGeneration({
         id: generationId,
         userId: command.actor.id,
-        pattern,
+        creation,
         imageKey,
         assignments,
+        title: command.title,
         createdAt: deps.clock.now(),
       });
       await deps.generations.create(generation);
     } catch (error) {
       await discardImage(deps.storage, imageKey, deps.logger, {
-        patternId: pattern.id,
+        creationId: creation.id,
         userId: command.actor.id,
       });
       throw error;
@@ -106,7 +108,7 @@ export function generateItemUseCase(deps: GenerateItemDeps) {
     deps.logger.info(
       {
         generationId: generation.id,
-        patternId: pattern.id,
+        creationId: creation.id,
         userId: command.actor.id,
       },
       "item generated",

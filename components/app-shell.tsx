@@ -6,6 +6,7 @@ import {
   LogOut,
   Ruler,
   Scissors,
+  Settings,
   Shirt,
   Sparkles,
 } from "lucide-react";
@@ -14,16 +15,18 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { logoutAction } from "@/app/logout-action";
+import { useT } from "@/components/i18n-provider";
 import type { User } from "@/domain/user/user";
 import { cn } from "@/lib/utils";
 
 const navigation = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/fabrics", label: "Fabrics", icon: Shirt },
-  { href: "/patterns", label: "Patterns", icon: Ruler },
-  { href: "/generate", label: "Generate", icon: Sparkles },
-  { href: "/generations", label: "Gallery", icon: GalleryVerticalEnd },
-];
+  { href: "/dashboard", label: "nav.dashboard", icon: LayoutDashboard },
+  { href: "/scraps", label: "nav.scraps", icon: Shirt },
+  { href: "/creations", label: "nav.creations", icon: Ruler },
+  { href: "/generate", label: "nav.generate", icon: Sparkles },
+  { href: "/generations", label: "nav.gallery", icon: GalleryVerticalEnd },
+  { href: "/settings", label: "nav.settings", icon: Settings },
+] as const;
 
 export function AppShell({
   user,
@@ -33,13 +36,14 @@ export function AppShell({
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  const t = useT();
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[264px_minmax(0,1fr)]">
       <aside className="hidden border-r border-border/70 bg-[#f1eadc] lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:px-5 lg:py-7">
         <Brand />
 
-        <nav className="mt-10 flex flex-col gap-1.5" aria-label="Main">
+        <nav className="mt-10 flex flex-col gap-1.5" aria-label={t("nav.main")}>
           {navigation.map((item) => {
             const active = pathname.startsWith(item.href);
             const Icon = item.icon;
@@ -61,7 +65,7 @@ export function AppShell({
                     active ? "text-primary" : "text-muted-foreground",
                   )}
                 />
-                {item.label}
+                {t(item.label)}
               </Link>
             );
           })}
@@ -74,7 +78,9 @@ export function AppShell({
             </div>
             <div className="min-w-0">
               <p className="truncate text-sm font-medium">{user.username}</p>
-              <p className="text-xs text-muted-foreground">Mock studio</p>
+              <p className="text-xs text-muted-foreground">
+                {t("shell.mockStudio")}
+              </p>
             </div>
           </div>
           <form action={logoutAction} className="mt-3">
@@ -83,7 +89,7 @@ export function AppShell({
               className="flex w-full items-center gap-2 rounded-lg px-1 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
               <LogOut className="size-3.5" />
-              Sign out
+              {t("shell.signOut")}
             </button>
           </form>
         </div>
@@ -99,13 +105,13 @@ export function AppShell({
                 className="flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium"
               >
                 <LogOut className="size-3.5" />
-                Sign out
+                {t("shell.signOut")}
               </button>
             </form>
           </div>
           <nav
             className="mt-3 flex gap-1 overflow-x-auto pb-1"
-            aria-label="Main"
+            aria-label={t("nav.main")}
           >
             {navigation.map((item) => {
               const active = pathname.startsWith(item.href);
@@ -123,7 +129,7 @@ export function AppShell({
                   )}
                 >
                   <Icon className="size-3.5" />
-                  {item.label}
+                  {t(item.label)}
                 </Link>
               );
             })}
@@ -141,6 +147,7 @@ export function AppShell({
 }
 
 function Brand({ compact = false }: { compact?: boolean }) {
+  const t = useT();
   return (
     <Link href="/dashboard" className="flex items-center gap-3">
       <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
@@ -156,7 +163,7 @@ function Brand({ compact = false }: { compact?: boolean }) {
           Scrapgen
         </span>
         <span className="mt-1 hidden text-[10px] font-medium tracking-[0.24em] text-muted-foreground uppercase sm:block">
-          Fabric studies
+          {t("brand.tagline")}
         </span>
       </span>
     </Link>

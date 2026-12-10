@@ -1,4 +1,4 @@
-export type GeneratePatternOption = Readonly<{
+export type GenerateCreationOption = Readonly<{
   id: string;
   name: string;
   imageKey: string;
@@ -8,7 +8,7 @@ export type GeneratePatternOption = Readonly<{
   }>[];
 }>;
 
-export type GenerateFabricOption = Readonly<{
+export type GenerateScrapOption = Readonly<{
   id: string;
   name: string;
   color: string;

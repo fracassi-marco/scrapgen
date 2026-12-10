@@ -3,6 +3,7 @@
 import { Eye, EyeOff, KeyRound } from "lucide-react";
 import { useActionState, useState } from "react";
 
+import { useT } from "@/components/i18n-provider";
 import { FormError } from "@/components/form-error";
 import { SubmitButton } from "@/components/submit-button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +12,7 @@ import { loginAction } from "./actions.ts";
 import { initialLoginState } from "./login-state.ts";
 
 export function LoginForm() {
+  const t = useT();
   const [state, formAction] = useActionState(loginAction, initialLoginState);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -20,7 +22,7 @@ export function LoginForm() {
     <div className="mt-8">
       <form action={formAction} className="space-y-5">
         <div className="space-y-2">
-          <Label htmlFor="username">Username</Label>
+          <Label htmlFor="username">{t("login.username")}</Label>
           <Input
             id="username"
             name="username"
@@ -29,12 +31,12 @@ export function LoginForm() {
             required
             value={username}
             onChange={(event) => setUsername(event.target.value)}
-            placeholder="Your studio handle"
+            placeholder={t("login.usernamePlaceholder")}
           />
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="password">Password</Label>
+          <Label htmlFor="password">{t("login.password")}</Label>
           <div className="relative">
             <Input
               id="password"
@@ -51,7 +53,9 @@ export function LoginForm() {
               type="button"
               onClick={() => setShowPassword((visible) => !visible)}
               className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
-              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-label={
+                showPassword ? t("login.hidePassword") : t("login.showPassword")
+              }
             >
               {showPassword ? (
                 <EyeOff className="size-4" />
@@ -67,9 +71,9 @@ export function LoginForm() {
         <SubmitButton
           size="lg"
           className="w-full"
-          pendingLabel="Opening your studio…"
+          pendingLabel={t("login.pending")}
         >
-          Enter the studio
+          {t("login.submit")}
         </SubmitButton>
       </form>
 
@@ -80,10 +84,10 @@ export function LoginForm() {
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold tracking-[0.16em] text-muted-foreground uppercase">
-              Demo access
+              {t("login.demo.title")}
             </p>
             <p className="mt-1 text-sm text-muted-foreground">
-              Use <span className="font-mono text-foreground">dony</span> /{" "}
+              {t("login.demo.use")} <span className="font-mono text-foreground">dony</span> /{" "}
               <span className="font-mono text-foreground">123456</span>
             </p>
           </div>
@@ -95,7 +99,7 @@ export function LoginForm() {
             }}
             className="text-xs font-semibold text-primary underline-offset-4 hover:underline"
           >
-            Fill in
+            {t("login.demo.fill")}
           </button>
         </div>
       </div>

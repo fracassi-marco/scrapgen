@@ -2,7 +2,7 @@ import { isSafeImageKey } from "@/domain/shared/image-key.ts";
 import { getCurrentUser } from "@/infrastructure/auth/session.ts";
 import { services } from "@/infrastructure/container.ts";
 
-const ALLOWED_FOLDERS = new Set(["fabrics", "patterns", "generations"]);
+const ALLOWED_FOLDERS = new Set(["scraps", "creations", "generations"]);
 
 export async function GET(
   _request: Request,

@@ -10,6 +10,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PageHeader } from "@/components/page-header";
+import { generationTitle } from "@/domain/generation/generation";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -24,6 +25,7 @@ import { formatDate } from "@/lib/format";
 import { imageUrl } from "@/lib/images";
 import { requireUser } from "@/infrastructure/auth/session.ts";
 import { useCases } from "@/infrastructure/container.ts";
+import { getLocale, getTranslator } from "@/infrastructure/i18n/server.ts";
 
 export default async function GenerationDetailPage({
   params,
@@ -31,6 +33,7 @@ export default async function GenerationDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const user = await requireUser();
+  const [t, locale] = await Promise.all([getTranslator(), getLocale()]);
   const { id } = await params;
 
   let generation;
@@ -49,22 +52,23 @@ export default async function GenerationDetailPage({
   return (
     <>
       <PageHeader
-        eyebrow="Fabric study"
-        title={generation.patternName}
-        description={`Generated ${formatDate(generation.createdAt)} from ${generation.components.length} ${
-          generation.components.length === 1 ? "component" : "components"
-        }.`}
+        eyebrow={t("study.eyebrow")}
+        title={generationTitle(generation)}
+        description={t("study.description", {
+          date: formatDate(generation.createdAt, locale),
+          count: generation.components.length,
+        })}
       >
         <Link
           href="/generations"
           className={buttonVariants({ variant: "outline" })}
         >
           <ArrowLeft />
-          Gallery
+          {t("nav.gallery")}
         </Link>
         <Link href="/generate" className={buttonVariants()}>
           <Sparkles />
-          New study
+          {t("gallery.newStudy")}
         </Link>
       </PageHeader>
 
@@ -72,9 +76,9 @@ export default async function GenerationDetailPage({
         <Card className="overflow-hidden">
           <Image
             src={imageUrl(generation.imageKey)}
-            alt={`Fabric study for ${generation.patternName}`}
+            alt={t("card.generationAlt", { name: generationTitle(generation) })}
             width={1200}
-            height={1414}
+            height={1200}
             sizes="(max-width: 1024px) 100vw, 65vw"
             priority
             loading="eager"
@@ -84,14 +88,31 @@ export default async function GenerationDetailPage({
         </Card>
 
         <div className="space-y-4 lg:sticky lg:top-8">
+          {generation.creationImageKey ? (
+            <Card className="overflow-hidden">
+              <div className="relative aspect-[4/3] bg-muted">
+                <Image
+                  src={imageUrl(generation.creationImageKey)}
+                  alt={t("card.originalAlt", { name: generationTitle(generation) })}
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 35vw"
+                  unoptimized
+                  className="object-contain"
+                />
+              </div>
+              <CardContent className="p-3 text-xs text-muted-foreground">
+                {t("study.original")}
+              </CardContent>
+            </Card>
+          ) : null}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Layers3 className="size-4 text-primary" />
-                Fabric recipe
+                {t("study.recipe.title")}
               </CardTitle>
               <CardDescription>
-                One fabric was applied to each component area.
+                {t("study.recipe.description")}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
@@ -102,7 +123,7 @@ export default async function GenerationDetailPage({
                 >
                   <span className="relative size-11 shrink-0 overflow-hidden rounded-lg bg-muted">
                     <Image
-                      src={imageUrl(component.fabricImageKey)}
+                      src={imageUrl(component.scrapImageKey)}
                       alt=""
                       fill
                       sizes="44px"
@@ -118,7 +139,7 @@ export default async function GenerationDetailPage({
                       {component.componentName}
                     </p>
                     <p className="mt-1 truncate text-sm font-medium">
-                      {component.fabricName}
+                      {component.scrapName}
                     </p>
                   </div>
                 </div>
@@ -130,35 +151,41 @@ export default async function GenerationDetailPage({
             <CardHeader className="pb-2">
               <CardTitle className="flex items-center gap-2 text-lg">
                 <Scissors className="size-4 text-primary" />
-                Study details
+                {t("study.details.title")}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-2.5 text-sm">
-              <Row label="Pattern" value={generation.patternName} />
+              <Row label={t("study.details.creation")} value={generation.creationName} />
               <Row
-                label="Components"
+                label={t("study.details.components")}
                 value={String(generation.components.length)}
               />
-              <Row label="Created" value={formatDate(generation.createdAt)} />
-              <Row label="Source" value="Local compositor" />
+              <Row
+                label={t("study.details.created")}
+                value={formatDate(generation.createdAt, locale)}
+              />
+              <Row
+                label={t("study.details.source")}
+                value={t("study.details.sourceValue")}
+              />
             </CardContent>
           </Card>
 
           <a
             href={imageUrl(generation.imageKey)}
-            download={`${generation.patternName}.jpg`}
+            download={`${generationTitle(generation)}.jpg`}
             className={buttonVariants({
               variant: "outline",
               className: "w-full",
             })}
           >
             <Download />
-            Download image
+            {t("study.download")}
           </a>
 
           <div className="flex flex-wrap gap-1.5">
-            <Badge variant="outline">Private to your studio</Badge>
-            <Badge variant="outline">Mock account</Badge>
+            <Badge variant="outline">{t("study.badge.private")}</Badge>
+            <Badge variant="outline">{t("study.badge.mock")}</Badge>
           </div>
         </div>
       </div>

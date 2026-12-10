@@ -40,8 +40,7 @@ The same wrapper is used by `postinstall`, the `db:*` scripts, and
 ## Optional AI generation (free tier)
 
 `SharpImageGenerator` is the default and needs no configuration. The optional
-`CloudflareFluxImageGenerator` calls FLUX.2 [klein] on **Cloudflare Workers AI**
-and rebuilds the legend locally. Two strategies are available:
+`CloudflareFluxImageGenerator` calls FLUX.2 [klein] on **Cloudflare Workers AI**. Two strategies are available:
 
 - `generative` (default): the model receives the untouched object photo as
   image 0 and one fabric per component as images 1..3, then applies the fabrics
@@ -62,7 +61,7 @@ and rebuilds the legend locally. Two strategies are available:
   asks it to preserve silhouette, seams and colours; its output is re-applied
   inside the segmented silhouette, so the photographed background stays
   untouched.
-- Privacy: the 480×480 references (pattern photo and fabric swatches) leave the
+- Privacy: the 480×480 references (creation photo and scrap swatches) leave the
   server. Cloudflare lists this model as zero data retention; still, do not
   enable it if the workshop photos are confidential.
 

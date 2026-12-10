@@ -1,19 +1,20 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import type { Fabric } from "../../domain/fabric/fabric.ts";
+import type { Scrap } from "../../domain/scrap/scrap.ts";
 import {
   createGeneration,
+  groupByCreation,
   planGeneration,
 } from "../../domain/generation/generation.ts";
-import { createPattern } from "../../domain/pattern/pattern.ts";
+import { createCreation } from "../../domain/creation/creation.ts";
 
-const pattern = createPattern({
-  id: "pattern-1",
+const creation = createCreation({
+  id: "creation-1",
   userId: "user-1",
   name: "Pouch",
   description: "",
-  imageKey: "patterns/user-1/pouch.jpg",
+  imageKey: "creations/user-1/pouch.jpg",
   components: [
     { id: "body", name: "Body" },
     { id: "closure", name: "Closure" },
@@ -21,40 +22,40 @@ const pattern = createPattern({
   createdAt: new Date("2026-01-10T10:00:00.000Z"),
 });
 
-function fabric(id: string, userId: string): Fabric {
+function scrap(id: string, userId: string): Scrap {
   return {
     id,
     userId,
-    name: `Fabric ${id}`,
+    name: `Scrap ${id}`,
     description: "",
     color: "Blue",
-    imageKey: `fabrics/${userId}/${id}.jpg`,
+    imageKey: `scraps/${userId}/${id}.jpg`,
     createdAt: new Date("2026-01-10T10:00:00.000Z"),
   };
 }
 
-const linen = fabric("linen", "user-1");
-const cotton = fabric("cotton", "user-1");
+const linen = scrap("linen", "user-1");
+const cotton = scrap("cotton", "user-1");
 
 describe("planGeneration", () => {
-  it("returns one assignment per component in pattern order", () => {
+  it("returns one assignment per component in creation order", () => {
     const assignments = planGeneration({
-      pattern,
-      fabrics: [cotton, linen],
+      creation,
+      scraps: [cotton, linen],
       selections: [
-        { componentId: "closure", fabricId: "cotton" },
-        { componentId: "body", fabricId: "linen" },
+        { componentId: "closure", scrapId: "cotton" },
+        { componentId: "body", scrapId: "linen" },
       ],
     });
 
     assert.deepEqual(
       assignments.map((assignment) => ({
         component: assignment.component.name,
-        fabric: assignment.fabric.name,
+        scrap: assignment.scrap.name,
       })),
       [
-        { component: "Body", fabric: "Fabric linen" },
-        { component: "Closure", fabric: "Fabric cotton" },
+        { component: "Body", scrap: "Scrap linen" },
+        { component: "Closure", scrap: "Scrap cotton" },
       ],
     );
   });
@@ -63,9 +64,9 @@ describe("planGeneration", () => {
     assert.throws(
       () =>
         planGeneration({
-          pattern,
-          fabrics: [linen],
-          selections: [{ componentId: "body", fabricId: "linen" }],
+          creation,
+          scraps: [linen],
+          selections: [{ componentId: "body", scrapId: "linen" }],
         }),
       /every component/i,
     );
@@ -75,12 +76,12 @@ describe("planGeneration", () => {
     assert.throws(
       () =>
         planGeneration({
-          pattern,
-          fabrics: [linen, cotton],
+          creation,
+          scraps: [linen, cotton],
           selections: [
-            { componentId: "body", fabricId: "linen" },
-            { componentId: "body", fabricId: "cotton" },
-            { componentId: "closure", fabricId: "linen" },
+            { componentId: "body", scrapId: "linen" },
+            { componentId: "body", scrapId: "cotton" },
+            { componentId: "closure", scrapId: "linen" },
           ],
         }),
       /more than once/i,
@@ -91,41 +92,41 @@ describe("planGeneration", () => {
     assert.throws(
       () =>
         planGeneration({
-          pattern,
-          fabrics: [linen],
+          creation,
+          scraps: [linen],
           selections: [
-            { componentId: "body", fabricId: "linen" },
-            { componentId: "ghost", fabricId: "linen" },
+            { componentId: "body", scrapId: "linen" },
+            { componentId: "ghost", scrapId: "linen" },
           ],
         }),
-      /unknown pattern component/i,
+      /unknown creation component/i,
     );
   });
 
-  it("rejects a fabric outside the catalog", () => {
+  it("rejects a scrap outside the catalog", () => {
     assert.throws(
       () =>
         planGeneration({
-          pattern,
-          fabrics: [linen],
+          creation,
+          scraps: [linen],
           selections: [
-            { componentId: "body", fabricId: "linen" },
-            { componentId: "closure", fabricId: "missing" },
+            { componentId: "body", scrapId: "linen" },
+            { componentId: "closure", scrapId: "missing" },
           ],
         }),
       /not in your catalog/i,
     );
   });
 
-  it("rejects a fabric owned by another workshop", () => {
+  it("rejects a scrap owned by another workshop", () => {
     assert.throws(
       () =>
         planGeneration({
-          pattern,
-          fabrics: [linen, fabric("foreign", "user-2")],
+          creation,
+          scraps: [linen, scrap("foreign", "user-2")],
           selections: [
-            { componentId: "body", fabricId: "linen" },
-            { componentId: "closure", fabricId: "foreign" },
+            { componentId: "body", scrapId: "linen" },
+            { componentId: "closure", scrapId: "foreign" },
           ],
         }),
       /does not belong/i,
@@ -134,45 +135,46 @@ describe("planGeneration", () => {
 });
 
 describe("createGeneration", () => {
-  it("snapshots pattern and fabric data", () => {
+  it("snapshots creation and scrap data", () => {
     const assignments = planGeneration({
-      pattern,
-      fabrics: [linen, cotton],
+      creation,
+      scraps: [linen, cotton],
       selections: [
-        { componentId: "body", fabricId: "linen" },
-        { componentId: "closure", fabricId: "cotton" },
+        { componentId: "body", scrapId: "linen" },
+        { componentId: "closure", scrapId: "cotton" },
       ],
     });
 
     const generation = createGeneration({
       id: "generation-1",
       userId: "user-1",
-      pattern,
+      creation,
       imageKey: "generations/user-1/result.jpg",
       assignments,
       createdAt: new Date("2026-02-01T12:00:00.000Z"),
     });
 
-    assert.equal(generation.patternName, "Pouch");
+    assert.equal(generation.creationName, "Pouch");
+    assert.equal(generation.creationImageKey, creation.imageKey);
     assert.equal(generation.components.length, 2);
     assert.deepEqual(
       generation.components.map((component) => ({
         id: component.id,
         componentId: component.componentId,
-        fabricId: component.fabricId,
+        scrapId: component.scrapId,
         position: component.position,
       })),
       [
         {
           id: "generation-1-1",
           componentId: "body",
-          fabricId: "linen",
+          scrapId: "linen",
           position: 0,
         },
         {
           id: "generation-1-2",
           componentId: "closure",
-          fabricId: "cotton",
+          scrapId: "cotton",
           position: 1,
         },
       ],
@@ -181,11 +183,11 @@ describe("createGeneration", () => {
 
   it("rejects an empty image key", () => {
     const assignments = planGeneration({
-      pattern,
-      fabrics: [linen, cotton],
+      creation,
+      scraps: [linen, cotton],
       selections: [
-        { componentId: "body", fabricId: "linen" },
-        { componentId: "closure", fabricId: "cotton" },
+        { componentId: "body", scrapId: "linen" },
+        { componentId: "closure", scrapId: "cotton" },
       ],
     });
 
@@ -194,12 +196,86 @@ describe("createGeneration", () => {
         createGeneration({
           id: "generation-1",
           userId: "user-1",
-          pattern,
+          creation,
           imageKey: " ",
           assignments,
           createdAt: new Date(),
         }),
       /image is required/i,
     );
+  });
+
+  it("stores a trimmed custom title and falls back to an empty one", () => {
+    const assignments = planGeneration({
+      creation,
+      scraps: [linen, cotton],
+      selections: [
+        { componentId: "body", scrapId: "linen" },
+        { componentId: "closure", scrapId: "cotton" },
+      ],
+    });
+    const base = {
+      id: "generation-2",
+      userId: "user-1",
+      creation,
+      imageKey: "generations/user-1/result.jpg",
+      assignments,
+      createdAt: new Date("2026-02-01T12:00:00.000Z"),
+    };
+
+    assert.equal(createGeneration({ ...base, title: "  Summer bag " }).title, "Summer bag");
+    assert.equal(createGeneration({ ...base, title: "   " }).title, "");
+    assert.equal(createGeneration(base).title, "");
+  });
+
+  it("rejects a title that is too long", () => {
+    const assignments = planGeneration({
+      creation,
+      scraps: [linen, cotton],
+      selections: [
+        { componentId: "body", scrapId: "linen" },
+        { componentId: "closure", scrapId: "cotton" },
+      ],
+    });
+
+    assert.throws(
+      () =>
+        createGeneration({
+          id: "generation-3",
+          userId: "user-1",
+          creation,
+          imageKey: "generations/user-1/result.jpg",
+          assignments,
+          createdAt: new Date("2026-02-01T12:00:00.000Z"),
+          title: "x".repeat(121),
+        }),
+      { code: "generation.titleTooLong" },
+    );
+  });
+});
+
+describe("groupByCreation", () => {
+  function entry(id: string, creationId: string): { id: string; creationId: string } {
+    return { id, creationId };
+  }
+
+  it("keeps generations of the same creation adjacent, newest group first", () => {
+    // Input is newest first, as returned by the repository.
+    const grouped = groupByCreation([
+      entry("g1", "a"),
+      entry("g2", "b"),
+      entry("g3", "a"),
+      entry("g4", "c"),
+      entry("g5", "b"),
+    ]);
+
+    assert.deepEqual(
+      grouped.map((item) => item.id),
+      ["g1", "g3", "g2", "g5", "g4"],
+    );
+  });
+
+  it("returns an empty list unchanged", () => {
+    assert.deepEqual(groupByCreation([]), []);
   });
 });

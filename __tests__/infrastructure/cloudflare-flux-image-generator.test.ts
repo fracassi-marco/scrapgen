@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import type { Fabric } from "../../domain/fabric/fabric.ts";
+import type { Scrap } from "../../domain/scrap/scrap.ts";
 import type { ImageGenerationRequest } from "../../domain/generation/image-generator.ts";
-import { createPattern } from "../../domain/pattern/pattern.ts";
+import { createCreation } from "../../domain/creation/creation.ts";
 import {
   buildFluxPrompt,
   buildGenerativeFluxPrompt,
@@ -11,12 +11,12 @@ import {
   selectStrategy,
 } from "../../infrastructure/images/cloudflare-flux-image-generator.ts";
 
-const pattern = createPattern({
-  id: "pattern-1",
+const creation = createCreation({
+  id: "creation-1",
   userId: "user-1",
   name: "Pouch",
   description: "",
-  imageKey: "patterns/user-1/pouch.jpg",
+  imageKey: "creations/user-1/pouch.jpg",
   components: [
     { id: "body", name: "Body" },
     { id: "closure", name: "  Closure  " },
@@ -24,23 +24,23 @@ const pattern = createPattern({
   createdAt: new Date("2026-03-01T09:00:00.000Z"),
 });
 
-function fabric(id: string, name: string): Fabric {
+function scrap(id: string, name: string): Scrap {
   return {
     id,
     userId: "user-1",
     name,
     description: "",
     color: "Oat",
-    imageKey: `fabrics/user-1/${id}.jpg`,
+    imageKey: `scraps/user-1/${id}.jpg`,
     createdAt: new Date("2026-03-01T09:00:00.000Z"),
   };
 }
 
 const request: ImageGenerationRequest = {
-  pattern,
+  creation,
   assignments: [
-    { component: pattern.components[0]!, fabric: fabric("linen", "Linen") },
-    { component: pattern.components[1]!, fabric: fabric("canvas", "Canvas") },
+    { component: creation.components[0]!, scrap: scrap("linen", "Linen") },
+    { component: creation.components[1]!, scrap: scrap("canvas", "Canvas") },
   ],
 };
 
@@ -49,7 +49,7 @@ function encodeJson(payload: unknown): Uint8Array {
 }
 
 describe("buildFluxPrompt", () => {
-  it("names every piece and its fabric", () => {
+  it("names every piece and its scrap", () => {
     const prompt = buildFluxPrompt(request);
 
     assert.match(prompt, /Body in Linen/);
@@ -66,14 +66,14 @@ describe("buildFluxPrompt", () => {
 });
 
 describe("buildGenerativeFluxPrompt", () => {
-  it("maps each reference image to its fabric and component", () => {
+  it("maps each reference image to its scrap and component", () => {
     const prompt = buildGenerativeFluxPrompt(request);
 
     assert.match(prompt, /reference image 1 is Linen for the Body/);
     assert.match(prompt, /reference image 2 is Canvas for the Closure/);
   });
 
-  it("lets the model decide how to apply the fabric", () => {
+  it("lets the model decide how to apply the scrap", () => {
     const prompt = buildGenerativeFluxPrompt(request);
 
     assert.match(prompt, /Decide yourself how each fabric wraps the object/);
@@ -83,7 +83,7 @@ describe("buildGenerativeFluxPrompt", () => {
 });
 
 describe("selectStrategy", () => {
-  it("uses the generative strategy for up to three fabrics", () => {
+  it("uses the generative strategy for up to three scraps", () => {
     assert.equal(selectStrategy("generative", 1), "generative");
     assert.equal(selectStrategy("generative", 3), "generative");
   });

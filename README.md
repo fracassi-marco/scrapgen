@@ -1,9 +1,9 @@
 # Scrapgen
 
 Scrapgen is a small SaaS for seamstresses and makers working with scraps. It
-keeps a catalog of fabric photos and a catalog of project patterns, then
-composes a **fabric study**: an image of the project where each pattern
-component (body, closure, base, strap...) is dressed with a chosen fabric.
+keeps a catalog of scrap photos and a catalog of creations (finished projects),
+then composes a **scrap study**: an image of the creation where each creation
+component (body, closure, base, strap...) is dressed with a chosen scrap.
 
 The MVP uses mock authentication (`dony` / `123456`). The default image
 compositor is deterministic and local (Sharp), so no API key is required. It can
@@ -112,26 +112,34 @@ SQLite migrations live in `prisma/migrations/`; PostgreSQL migrations live in
 `prisma/postgres/migrations/`. Use `npm run db:generate` after changing the
 provider of `DATABASE_URL`.
 
+## Internationalization
+
+The interface is available in English and Italian.
+
+- By default the language follows the browser (`Accept-Language`).
+- Each user can override it from **Settings**; the choice is stored in the `user_settings` table (run `npm run db:deploy` to apply the migration).
+- Messages live in `infrastructure/i18n/messages/` (`en.ts` is the source of truth, `it.ts` must define the same keys: the compiler enforces it). Domain errors carry a stable `code` and parameters, translated as `error.<code>`.
+- To add a language, add it to `SUPPORTED_LOCALES` in `domain/user/locale.ts` and create its message catalog.
+
 ## How generation works
 
-1. A pattern photo is resized onto a 1200 × 1200 studio canvas.
+1. A creation photo is resized onto a 1200 × 1200 studio canvas.
 2. The object is segmented from the background by flood-filling the border colour.
-   If the photo does not have a uniform studio background, the fabric falls back
+   If the photo does not have a uniform studio background, the scrap falls back
    to the component region instead of guessing.
-3. Each pattern component has a normalized region (`x`, `y`, `width`,
+3. Each creation component has a normalized region (`x`, `y`, `width`,
    `height`). When omitted, components are distributed as horizontal bands.
-4. The fabric photo for that component is resized to the region, clipped to the
-   object silhouette, masked with rounded corners, and blended over the pattern
-   (a multiply pass preserves the pattern shading, then a soft tint pass
-   restores the fabric color).
+4. The scrap photo for that component is resized to the region, clipped to the
+   object silhouette, masked with rounded corners, and blended over the creation
+   (a multiply pass preserves the creation shading, then a soft tint pass
+   restores the scrap color).
 5. Optionally, the composite is downscaled and sent to FLUX.2 [klein] on
    Workers AI to add drape, folds and cloth texture. The prompt locks the
    geometry and colours; on any API error the deterministic composite is used.
    The model output is re-applied only inside the silhouette, so the background
    cannot be repainted.
-6. A legend with the pattern name, component names and fabric swatches is
-   appended and the result is stored as a JPEG.
-7. The generation record snapshots pattern and fabric names, so deleting or
+6. The result is stored as a JPEG.
+7. The generation record snapshots creation and scrap names, so deleting or
    editing catalog entries would not rewrite history.
 
 The compositor is behind the `ImageGenerator` port, so it can be swapped for an

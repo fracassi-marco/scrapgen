@@ -6,12 +6,13 @@ const IMAGE_EXTENSIONS: Readonly<Record<string, string>> = {
   "image/webp": "webp",
 };
 
-export type ImageFolder = "fabrics" | "patterns" | "generations";
+export type ImageFolder = "scraps" | "creations" | "generations";
 
 export function extensionForImage(contentType: string): string {
   const extension = IMAGE_EXTENSIONS[contentType];
   if (!extension) {
     throw new ValidationError(
+      "image.unsupportedType",
       "Unsupported image type. Use a JPEG, PNG or WebP file.",
     );
   }
@@ -25,10 +26,10 @@ export function buildImageKey(
   contentType: string,
 ): string {
   if (!/^[A-Za-z0-9_-]+$/.test(userId)) {
-    throw new ValidationError("Invalid owner id.");
+    throw new ValidationError("image.invalidOwner", "Invalid owner id.");
   }
   if (!/^[A-Za-z0-9_-]+$/.test(fileId)) {
-    throw new ValidationError("Invalid file id.");
+    throw new ValidationError("image.invalidFileId", "Invalid file id.");
   }
   return `${folder}/${userId}/${fileId}.${extensionForImage(contentType)}`;
 }

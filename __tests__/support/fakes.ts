@@ -1,6 +1,6 @@
 import type { Authenticator } from "../../domain/auth/authenticator.ts";
-import type { Fabric } from "../../domain/fabric/fabric.ts";
-import type { FabricRepository } from "../../domain/fabric/fabric-repository.ts";
+import type { Scrap } from "../../domain/scrap/scrap.ts";
+import type { ScrapRepository } from "../../domain/scrap/scrap-repository.ts";
 import type {
   GenerationAssignment,
 } from "../../domain/generation/generation.ts";
@@ -9,8 +9,8 @@ import type {
 } from "../../domain/generation/generation.ts";
 import type { GenerationRepository } from "../../domain/generation/generation-repository.ts";
 import type { ImageGenerator } from "../../domain/generation/image-generator.ts";
-import type { Pattern } from "../../domain/pattern/pattern.ts";
-import type { PatternRepository } from "../../domain/pattern/pattern-repository.ts";
+import type { Creation } from "../../domain/creation/creation.ts";
+import type { CreationRepository } from "../../domain/creation/creation-repository.ts";
 import type {
   Clock,
   GeneratedImage,
@@ -22,56 +22,70 @@ import type {
   StoredImage,
 } from "../../domain/shared/ports.ts";
 import type { User } from "../../domain/user/user.ts";
+import type { UserSettings } from "../../domain/user/user-settings.ts";
+import type { UserSettingsRepository } from "../../domain/user/user-settings-repository.ts";
 
-export class InMemoryFabricRepository implements FabricRepository {
-  readonly items: Fabric[] = [];
+export class InMemoryUserSettingsRepository implements UserSettingsRepository {
+  private readonly items = new Map<string, UserSettings>();
 
-  async create(fabric: Fabric): Promise<void> {
-    this.items.push(fabric);
+  async find(userId: string): Promise<UserSettings | null> {
+    return this.items.get(userId) ?? null;
   }
 
-  async listByUser(userId: string): Promise<readonly Fabric[]> {
-    return this.items.filter((fabric) => fabric.userId === userId);
+  async save(settings: UserSettings): Promise<void> {
+    this.items.set(settings.userId, settings);
+  }
+}
+
+export class InMemoryScrapRepository implements ScrapRepository {
+  readonly items: Scrap[] = [];
+
+  async create(scrap: Scrap): Promise<void> {
+    this.items.push(scrap);
+  }
+
+  async listByUser(userId: string): Promise<readonly Scrap[]> {
+    return this.items.filter((scrap) => scrap.userId === userId);
   }
 
   async findByIds(
     ids: readonly string[],
     userId: string,
-  ): Promise<readonly Fabric[]> {
+  ): Promise<readonly Scrap[]> {
     const wanted = new Set(ids);
     return this.items.filter(
-      (fabric) => fabric.userId === userId && wanted.has(fabric.id),
+      (scrap) => scrap.userId === userId && wanted.has(scrap.id),
     );
   }
 }
 
-export class FailingFabricRepository extends InMemoryFabricRepository {
+export class FailingScrapRepository extends InMemoryScrapRepository {
   override async create(): Promise<void> {
     throw new Error("database unavailable");
   }
 }
 
-export class InMemoryPatternRepository implements PatternRepository {
-  readonly items: Pattern[] = [];
+export class InMemoryCreationRepository implements CreationRepository {
+  readonly items: Creation[] = [];
 
-  async create(pattern: Pattern): Promise<void> {
-    this.items.push(pattern);
+  async create(creation: Creation): Promise<void> {
+    this.items.push(creation);
   }
 
-  async listByUser(userId: string): Promise<readonly Pattern[]> {
-    return this.items.filter((pattern) => pattern.userId === userId);
+  async listByUser(userId: string): Promise<readonly Creation[]> {
+    return this.items.filter((creation) => creation.userId === userId);
   }
 
-  async findById(id: string, userId: string): Promise<Pattern | null> {
+  async findById(id: string, userId: string): Promise<Creation | null> {
     return (
       this.items.find(
-        (pattern) => pattern.id === id && pattern.userId === userId,
+        (creation) => creation.id === id && creation.userId === userId,
       ) ?? null
     );
   }
 }
 
-export class FailingPatternRepository extends InMemoryPatternRepository {
+export class FailingCreationRepository extends InMemoryCreationRepository {
   override async create(): Promise<void> {
     throw new Error("database unavailable");
   }
@@ -192,12 +206,12 @@ export class RecordingLogger implements Logger {
 }
 
 export class FakeImageGenerator implements ImageGenerator {
-  readonly requests: { pattern: Pattern; assignments: readonly GenerationAssignment[] }[] =
+  readonly requests: { creation: Creation; assignments: readonly GenerationAssignment[] }[] =
     [];
   failWith: Error | null = null;
 
   async generate(request: {
-    pattern: Pattern;
+    creation: Creation;
     assignments: readonly GenerationAssignment[];
   }): Promise<GeneratedImage> {
     this.requests.push(request);
