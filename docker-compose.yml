@@ -1,0 +1,54 @@
+# Optional production-parity stack. Local development uses SQLite by default
+# (DATABASE_URL="file:./dev.db"); set a postgresql:// URL to use this database.
+#
+# The Next.js app itself runs on the host (`npm run dev`). If you add an app
+# service later, pass it the same variables as .env.example, including the
+# optional image generation ones: IMAGE_GENERATOR, CLOUDFLARE_ACCOUNT_ID,
+# CLOUDFLARE_API_TOKEN, CLOUDFLARE_AI_MODEL, CLOUDFLARE_AI_TIMEOUT_MS.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: scrapgen
+      POSTGRES_USER: scrapgen
+      POSTGRES_PASSWORD: scrapgen
+    ports:
+      - "5432:5432"
+    volumes:
+      - scrapgen-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U scrapgen -d scrapgen"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: scrapgen
+      MINIO_ROOT_PASSWORD: scrapgen-secret
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - scrapgen-minio:/data
+
+  minio-init:
+    image: minio/mc:latest
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      until mc alias set local http://minio:9000 scrapgen scrapgen-secret; do
+        echo 'waiting for minio';
+        sleep 2;
+      done;
+      mc mb --ignore-existing local/scrapgen;
+      mc anonymous set none local/scrapgen;
+      echo 'minio bucket ready';
+      "
+
+volumes:
+  scrapgen-postgres:
+  scrapgen-minio:

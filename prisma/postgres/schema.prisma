@@ -1,0 +1,77 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Fabric {
+  id          String   @id
+  userId      String
+  name        String   @db.VarChar(120)
+  description String   @db.VarChar(600)
+  color       String   @db.VarChar(80)
+  imageKey    String
+  createdAt   DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@map("fabrics")
+}
+
+model Pattern {
+  id          String             @id
+  userId      String
+  name        String             @db.VarChar(120)
+  description String             @db.VarChar(600)
+  imageKey    String
+  createdAt   DateTime           @default(now())
+  components  PatternComponent[]
+
+  @@index([userId, createdAt])
+  @@map("patterns")
+}
+
+model PatternComponent {
+  id            String  @id
+  patternId     String
+  name          String  @db.VarChar(80)
+  regionX       Float
+  regionY       Float
+  regionWidth   Float
+  regionHeight  Float
+  position      Int
+  pattern       Pattern @relation(fields: [patternId], references: [id], onDelete: Cascade)
+
+  @@index([patternId, position])
+  @@map("pattern_components")
+}
+
+model Generation {
+  id         String                @id
+  userId     String
+  patternId  String
+  patternName String
+  imageKey   String
+  createdAt  DateTime              @default(now())
+  components GenerationComponent[]
+
+  @@index([userId, createdAt])
+  @@map("generations")
+}
+
+model GenerationComponent {
+  id             String     @id
+  generationId   String
+  componentId    String
+  componentName  String
+  fabricId       String
+  fabricName     String
+  fabricImageKey String
+  position       Int
+  generation     Generation @relation(fields: [generationId], references: [id], onDelete: Cascade)
+
+  @@index([generationId, position])
+  @@map("generation_components")
+}

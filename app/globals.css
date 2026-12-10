@@ -1,0 +1,92 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --background: #f7f2e8;
+  --foreground: #20261f;
+  --card: #fffdf8;
+  --card-foreground: #20261f;
+  --popover: #fffdf8;
+  --popover-foreground: #20261f;
+  --primary: #b5542f;
+  --primary-foreground: #fffaf4;
+  --secondary: #2f4a3a;
+  --secondary-foreground: #fffdf8;
+  --muted: #efe8db;
+  --muted-foreground: #6f756a;
+  --accent: #e8dcc7;
+  --accent-foreground: #20261f;
+  --destructive: #a52a21;
+  --destructive-foreground: #fffdf8;
+  --border: #ddd5c7;
+  --input: #d7cfc0;
+  --ring: #b5542f;
+  --radius: 0.9rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman",
+    serif;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 10px);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+
+  ::selection {
+    background: #e9c9b8;
+    color: #20261f;
+  }
+}
+
+@layer utilities {
+  .paper-texture {
+    background-image: radial-gradient(
+      rgba(32, 38, 31, 0.045) 1px,
+      transparent 1px
+    );
+    background-size: 7px 7px;
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+}

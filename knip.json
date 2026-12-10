@@ -1,0 +1,3 @@
+{
+  "ignore": ["prisma/postgres/schema.prisma"]
+}
