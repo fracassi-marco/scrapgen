@@ -21,7 +21,7 @@ export const en = {
   "nav.generate": "Generate",
   "nav.gallery": "Gallery",
   "nav.settings": "Settings",
-  "shell.mockStudio": "Mock studio",
+  "shell.mockStudio": "Your studio",
   "shell.signOut": "Sign out",
 
   // cards
@@ -206,23 +206,37 @@ export const en = {
   "login.feature.preview.title": "Preview the combination",
   "login.feature.preview.description":
     "See a finished scrap sketch before you cut anything.",
-  "login.badge": "Placeholder authentication",
+  "login.badge": "Secure sign-in",
   "login.welcome": "Welcome back to the studio.",
   "login.intro":
     "Sign in to catalog scraps, map creations and create new scrap sketches.",
-  "login.username": "Username",
-  "login.usernamePlaceholder": "Your studio handle",
+  "login.email": "Email",
+  "login.emailPlaceholder": "you@example.com",
   "login.password": "Password",
   "login.showPassword": "Show password",
   "login.hidePassword": "Hide password",
   "login.submit": "Enter the studio",
   "login.pending": "Opening your studio…",
-  "login.demo.title": "Demo access",
-  "login.demo.use": "Use",
-  "login.demo.fill": "Fill in",
-  "login.footer": "This MVP uses a mock account. No real user data is stored.",
-  "login.invalid":
-    "Incorrect username or password. Use the demo credentials below.",
+  "login.footer": "Your account is private: scraps and creations are only visible to you.",
+  "login.invalid": "Incorrect email or password.",
+  "login.noAccount": "New here?",
+  "login.createAccount": "Create an account",
+
+  // register
+  "register.title": "Create account",
+  "register.badge": "New studio",
+  "register.welcome": "Open your own studio.",
+  "register.intro":
+    "Enter your email and choose a password to start cataloging scraps and creations.",
+  "register.email": "Email",
+  "register.emailPlaceholder": "you@example.com",
+  "register.passwordHint": "At least 8 characters.",
+  "register.confirmPassword": "Confirm password",
+  "register.submit": "Create my studio",
+  "register.pending": "Creating your studio…",
+  "register.failed": "Could not create the account. Please try again.",
+  "register.haveAccount": "Already have an account?",
+  "register.signIn": "Sign in",
 
   // image input
   "image.choose": "Choose or drop a photo",
@@ -243,7 +257,11 @@ export const en = {
   "error.retry": "Try again",
 
   // domain errors
-  "error.generic": "Something went wrong. Please try again.",
+  "error.auth.emailInvalid": "Enter a valid email address.",
+  "error.auth.emailTaken": "This email is already registered.",
+  "error.auth.passwordTooShort": "Password must be at least {min} characters.",
+  "error.auth.passwordTooLong": "Password must be at most {max} characters.",
+  "error.auth.passwordMismatch": "The two passwords do not match.",
   "error.settings.languageUnsupported": "That language is not supported.",
   "error.image.unsupportedType":
     "Unsupported image type. Use a JPEG, PNG or WebP file.",

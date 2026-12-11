@@ -44,7 +44,7 @@ describe("getScrapUseCase", () => {
   it("does not reveal scraps of other users", async () => {
     await assert.rejects(
       getScrapUseCase({ scraps: seeded() })({
-        actor: { id: "someone-else", username: "x" },
+        actor: { id: "someone-else", email: "other@example.com" },
         scrapId: "scrap-1",
       }),
       /Scrap not found/,
@@ -92,7 +92,7 @@ describe("updateScrapUseCase", () => {
   it("cannot edit another user's scrap", async () => {
     await assert.rejects(
       updateScrapUseCase({ scraps: seeded(), logger: new RecordingLogger() })({
-        actor: { id: "someone-else", username: "x" },
+        actor: { id: "someone-else", email: "other@example.com" },
         scrapId: "scrap-1",
         name: "Hijacked",
         description: "",

@@ -98,7 +98,7 @@ describe("updateCreationUseCase", () => {
         ids: new SequenceIds(),
         logger: new RecordingLogger(),
       })({
-        actor: { id: "someone-else", username: "x" },
+        actor: { id: "someone-else", email: "other@example.com" },
         creationId: "creation-1",
         name: "Hijacked",
         description: "",

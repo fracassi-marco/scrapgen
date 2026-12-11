@@ -19,9 +19,8 @@ The same wrapper is used by `postinstall`, the `db:*` scripts, and
 | Variable | Example / notes |
 | --- | --- |
 | `DATABASE_URL` | PostgreSQL connection string (recommended), e.g. Railway Postgres. `file:...` switches to SQLite |
-| `AUTH_SECRET` | Long random string; used to sign the session cookie |
-| `MOCK_AUTH_USERNAME` | `dony` |
-| `MOCK_AUTH_PASSWORD` | `123456` (placeholder only) |
+| `AUTH_SECRET` | Long random string (required in production; the app refuses to start sessions with the dev default). Better Auth signing secret |
+| `BETTER_AUTH_URL` | Public URL of the app, e.g. `https://scrapgen.up.railway.app` (defaults to `http://localhost:3000`) |
 | `LOG_LEVEL` | `info` |
 | `S3_BUCKET` | Bucket name. Required in production (local disk is ephemeral) |
 | `S3_ENDPOINT` | Empty for AWS S3, or the Railway bucket endpoint |
@@ -58,8 +57,8 @@ FLUX.2 [klein] on **Cloudflare Workers AI**. There is no offline fallback.
   server. Cloudflare lists this model as zero data retention; still, do not
   enable it if the workshop photos are confidential.
 
-Never commit `.env` or real secrets. The placeholder credentials are part of the
-MVP brief; replace the `Authenticator` adapter before exposing real accounts.
+Never commit `.env` or real secrets. Users sign up at `/register`; passwords are
+handled by [Better Auth](https://better-auth.com) (scrypt hashes; tables `users`, `sessions`, `accounts`, `verifications`). Run the migrations on deploy.
 
 SQLite works for a single-instance deployment, but Railway containers have
 ephemeral disks. If you choose SQLite there, mount a persistent volume for the

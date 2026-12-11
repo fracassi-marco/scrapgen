@@ -22,6 +22,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { displayName } from "@/domain/user/user";
 import { requireUser } from "@/infrastructure/auth/session.ts";
 import { useCases } from "@/infrastructure/container.ts";
 import type { Translator } from "@/infrastructure/i18n/translator.ts";
@@ -72,7 +73,7 @@ export default async function DashboardPage() {
   return (
     <>
       <PageHeader
-        eyebrow={greeting(t, user.username)}
+        eyebrow={greeting(t, displayName(user))}
         title={t("dashboard.title")}
         description={t("dashboard.description")}
       >

@@ -16,7 +16,7 @@ import type { ReactNode } from "react";
 
 import { logoutAction } from "@/app/logout-action";
 import { useT } from "@/components/i18n-provider";
-import type { User } from "@/domain/user/user";
+import { displayName, type User } from "@/domain/user/user";
 import { cn } from "@/lib/utils";
 
 const navigation = [
@@ -74,10 +74,10 @@ export function AppShell({
         <div className="mt-auto rounded-2xl border border-border/70 bg-card/60 p-4">
           <div className="flex items-center gap-3">
             <div className="flex size-9 items-center justify-center rounded-full bg-secondary font-serif text-sm text-secondary-foreground">
-              {user.username.slice(0, 1).toUpperCase()}
+              {displayName(user).slice(0, 1).toUpperCase()}
             </div>
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium">{user.username}</p>
+              <p className="truncate text-sm font-medium">{displayName(user)}</p>
               <p className="text-xs text-muted-foreground">
                 {t("shell.mockStudio")}
               </p>

@@ -1,38 +1,49 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { beforeEach, describe, it } from "node:test";
 
 import { signInUseCase } from "../../usecase/sign-in.ts";
-import {
-  FakeAuthenticator,
-  RecordingLogger,
-} from "../support/fakes.ts";
+import { FakeAuthGateway, RecordingLogger } from "../support/fakes.ts";
 
 describe("signInUseCase", () => {
-  it("returns the user for valid mock credentials", async () => {
-    const logger = new RecordingLogger();
-    const useCase = signInUseCase({
-      authenticator: new FakeAuthenticator(),
-      logger,
-    });
+  let auth: FakeAuthGateway;
+  let logger: RecordingLogger;
 
-    const signedIn = await useCase({ username: "  dony ", password: "123456" });
-
-    assert.deepEqual(signedIn, { id: "user-dony", username: "dony" });
-    assert.deepEqual(logger.messages("info"), ["user signed in"]);
-    assert.equal(logger.entries[0]?.context.userId, "user-dony");
+  beforeEach(async () => {
+    auth = new FakeAuthGateway();
+    logger = new RecordingLogger();
+    await auth.signUp("dony@example.com", "correct-horse");
   });
 
-  it("returns null and warns when credentials do not match", async () => {
-    const logger = new RecordingLogger();
-    const useCase = signInUseCase({
-      authenticator: new FakeAuthenticator(),
-      logger,
+  it("returns the user for valid credentials, normalizing the email", async () => {
+    const useCase = signInUseCase({ auth, logger });
+
+    const signedIn = await useCase({
+      email: "  Dony@Example.com ",
+      password: "correct-horse",
     });
 
-    const signedIn = await useCase({ username: "dony", password: "wrong" });
+    assert.deepEqual(signedIn, { id: "id-1", email: "dony@example.com" });
+    assert.deepEqual(logger.messages("info"), ["user signed in"]);
+    assert.equal(logger.entries[0]?.context.userId, "id-1");
+  });
+
+  it("returns null and warns when the password is wrong", async () => {
+    const useCase = signInUseCase({ auth, logger });
+
+    const signedIn = await useCase({ email: "dony@example.com", password: "wrong" });
 
     assert.equal(signedIn, null);
     assert.deepEqual(logger.messages("warn"), ["sign-in rejected"]);
     assert.equal("password" in (logger.entries[0]?.context ?? {}), false);
+    assert.equal("email" in (logger.entries[0]?.context ?? {}), false);
+  });
+
+  it("returns null for an unknown user", async () => {
+    const useCase = signInUseCase({ auth, logger });
+
+    const signedIn = await useCase({ email: "ghost@example.com", password: "whatever1" });
+
+    assert.equal(signedIn, null);
+    assert.deepEqual(logger.messages("warn"), ["sign-in rejected"]);
   });
 });

@@ -3,6 +3,11 @@
  * English message carried by the error is only meant for logs and tests.
  */
 export type ErrorCode =
+  | "auth.emailInvalid"
+  | "auth.emailTaken"
+  | "auth.passwordTooShort"
+  | "auth.passwordTooLong"
+  | "auth.passwordMismatch"
   | "settings.languageUnsupported"
   | "image.unsupportedType"
   | "image.invalidOwner"

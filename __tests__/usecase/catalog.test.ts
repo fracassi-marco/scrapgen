@@ -96,7 +96,7 @@ describe("catalog use cases", () => {
 
     await assert.rejects(
       getCreationUseCase({ creations })({
-        actor: { id: "user-2", username: "other" },
+        actor: { id: "user-2", email: "other@example.com" },
         creationId: "creation-1",
       }),
       (error: unknown) =>

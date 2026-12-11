@@ -16,8 +16,7 @@ type CloudflareAiEnv = Readonly<{
 
 export type AppEnv = Readonly<{
   authSecret: string;
-  mockUsername: string;
-  mockPassword: string;
+  authUrl: string;
   logLevel: string;
   storageDir: string;
   s3: S3Env;
@@ -48,8 +47,7 @@ function readPositiveInteger(name: string, fallback: number): number {
 export function readEnv(): AppEnv {
   return {
     authSecret: read("AUTH_SECRET", "scrapgen-local-development-secret"),
-    mockUsername: read("MOCK_AUTH_USERNAME", "dony"),
-    mockPassword: read("MOCK_AUTH_PASSWORD", "123456"),
+    authUrl: read("BETTER_AUTH_URL", "http://localhost:3000"),
     logLevel: read("LOG_LEVEL", "info"),
     storageDir: read("LOCAL_STORAGE_DIR", ".data/uploads"),
     s3: {

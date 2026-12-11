@@ -19,7 +19,7 @@ export const it: Record<MessageKey, string> = {
   "nav.generate": "Genera",
   "nav.gallery": "Bozzetti",
   "nav.settings": "Impostazioni",
-  "shell.mockStudio": "Atelier di prova",
+  "shell.mockStudio": "Il tuo atelier",
   "shell.signOut": "Esci",
 
   // cards
@@ -210,24 +210,37 @@ export const it: Record<MessageKey, string> = {
   "login.feature.preview.title": "Anteprima dell'abbinamento",
   "login.feature.preview.description":
     "Guarda un bozzetto finito prima di tagliare qualsiasi cosa.",
-  "login.badge": "Autenticazione provvisoria",
+  "login.badge": "Accesso sicuro",
   "login.welcome": "Bentornato nell'atelier.",
   "login.intro":
     "Accedi per catalogare le stoffe, mappare le creazioni e creare nuovi bozzetti.",
-  "login.username": "Nome utente",
-  "login.usernamePlaceholder": "Il tuo nome nell'atelier",
+  "login.email": "Email",
+  "login.emailPlaceholder": "tu@esempio.it",
   "login.password": "Password",
   "login.showPassword": "Mostra la password",
   "login.hidePassword": "Nascondi la password",
   "login.submit": "Entra nell'atelier",
   "login.pending": "Apertura dell'atelier…",
-  "login.demo.title": "Accesso demo",
-  "login.demo.use": "Usa",
-  "login.demo.fill": "Compila",
-  "login.footer":
-    "Questo MVP usa un account di prova. Nessun dato utente reale viene salvato.",
-  "login.invalid":
-    "Nome utente o password non corretti. Usa le credenziali demo qui sotto.",
+  "login.footer": "Il tuo account è privato: stoffe e creazioni sono visibili solo a te.",
+  "login.invalid": "Email o password non corrette.",
+  "login.noAccount": "Sei nuovo?",
+  "login.createAccount": "Crea un account",
+
+  // register
+  "register.title": "Crea account",
+  "register.badge": "Nuovo atelier",
+  "register.welcome": "Apri il tuo atelier.",
+  "register.intro":
+    "Inserisci la tua email e scegli una password per iniziare a catalogare stoffe e creazioni.",
+  "register.email": "Email",
+  "register.emailPlaceholder": "tu@esempio.it",
+  "register.passwordHint": "Almeno 8 caratteri.",
+  "register.confirmPassword": "Conferma la password",
+  "register.submit": "Crea il mio atelier",
+  "register.pending": "Creazione dell'atelier…",
+  "register.failed": "Impossibile creare l'account. Riprova.",
+  "register.haveAccount": "Hai già un account?",
+  "register.signIn": "Accedi",
 
   // image input
   "image.choose": "Scegli o trascina una foto",
@@ -248,7 +261,11 @@ export const it: Record<MessageKey, string> = {
   "error.retry": "Riprova",
 
   // domain errors
-  "error.generic": "Qualcosa è andato storto. Riprova.",
+  "error.auth.emailInvalid": "Inserisci un indirizzo email valido.",
+  "error.auth.emailTaken": "Questa email è già registrata.",
+  "error.auth.passwordTooShort": "La password deve avere almeno {min} caratteri.",
+  "error.auth.passwordTooLong": "La password può avere al massimo {max} caratteri.",
+  "error.auth.passwordMismatch": "Le due password non coincidono.",
   "error.settings.languageUnsupported": "Questa lingua non è supportata.",
   "error.image.unsupportedType":
     "Tipo di immagine non supportato. Usa un file JPEG, PNG o WebP.",

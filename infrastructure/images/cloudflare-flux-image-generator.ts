@@ -94,10 +94,18 @@ export class CloudflareFluxImageGenerator implements ImageGenerator {
       references.push(await toReference(file.bytes, "cover"));
     }
 
-    const edited = await this.edit(
-      references,
-      buildGenerativeFluxPrompt(request),
+    const prompt = buildGenerativeFluxPrompt(request);
+    this.logger.info(
+      {
+        creationId: request.creation.id,
+        model: this.config.model,
+        referenceCount: references.length,
+        prompt,
+      },
+      "sending prompt to image model",
     );
+
+    const edited = await this.edit(references, prompt);
 
     return windowToObject(edited, base, mask);
   }
@@ -147,7 +155,7 @@ export function buildGenerativeFluxPrompt(
   request: ImageGenerationRequest,
 ): string {
   const mapping = request.assignments
-        .map((assignment, index) => {
+    .map((assignment, index) => {
       const location = promptName(assignment.component.location, 160);
       const where = location ? `, located ${location}` : "";
       return `reference image ${index + 1} is ${promptName(assignment.scrap.name)} for the ${promptName(assignment.component.name)}${where}`;
@@ -158,7 +166,7 @@ export function buildGenerativeFluxPrompt(
     "Image 0 shows an object and the other images are fabric references.",
     `Dress the object with these fabrics: ${mapping}.`,
     "Dress every listed component with its own fabric, and leave the parts of the object that are not listed untouched.",
-    "Keep the object's exact silhouette, proportions, seams, zippers, buckles, stitching, position and camera angle, and leave the background unchanged.",
+    "Keep the object's exact silhouette, proportions, seams, zippers, buckles, stitching, labels, brand marks, logos and printed images, position and camera angle, and leave the background unchanged.",
     "Make the fabric follow the object's volume with natural drape, folds, soft shadows and thread-level texture, matching the fabric colour and print.",
     "Do not add or remove objects, do not change the shape, and do not invent new text.",
   ].join(" ");

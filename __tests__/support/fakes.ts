@@ -1,4 +1,5 @@
-import type { Authenticator } from "../../domain/auth/authenticator.ts";
+import type { AuthGateway } from "../../domain/auth/auth-gateway.ts";
+import { ValidationError } from "../../domain/shared/errors.ts";
 import type { Scrap } from "../../domain/scrap/scrap.ts";
 import type { ScrapRepository } from "../../domain/scrap/scrap-repository.ts";
 import type {
@@ -287,20 +288,29 @@ export class FakeImageGenerator implements ImageGenerator {
   }
 }
 
-export class FakeAuthenticator implements Authenticator {
-  username = "dony";
-  password = "123456";
-  readonly userId = "user-dony";
+export class FakeAuthGateway implements AuthGateway {
+  readonly accounts: { user: User; password: string }[] = [];
 
-  async verify(username: string, password: string): Promise<User | null> {
-    if (username === this.username && password === this.password) {
-      return { id: this.userId, username };
+  async signUp(email: string, password: string): Promise<User> {
+    if (this.accounts.some((account) => account.user.email === email)) {
+      throw new ValidationError("auth.emailTaken", "Email taken.");
     }
-    return null;
+    const user: User = { id: `id-${this.accounts.length + 1}`, email };
+    this.accounts.push({ user, password });
+    return user;
+  }
+
+  async signIn(email: string, password: string): Promise<User | null> {
+    return (
+      this.accounts.find(
+        (account) =>
+          account.user.email === email && account.password === password,
+      )?.user ?? null
+    );
   }
 }
 
-export const user: User = { id: "user-1", username: "dony" };
+export const user: User = { id: "user-1", email: "dony@example.com" };
 
 export function imageUpload(
   overrides: Partial<ImageUpload> = {},

@@ -2,9 +2,9 @@
 
 import { redirect } from "next/navigation";
 
-import { clearSessionCookie } from "@/infrastructure/auth/session.ts";
+import { signOut } from "@/infrastructure/auth/session.ts";
 
 export async function logoutAction(): Promise<void> {
-  await clearSessionCookie();
+  await signOut();
   redirect("/login");
 }

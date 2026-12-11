@@ -1,4 +1,4 @@
-import { MockAuthenticator } from "./auth/mock-authenticator.ts";
+import { BetterAuthGateway } from "./auth/better-auth-gateway.ts";
 import { readEnv } from "./env.ts";
 import { createImageGenerator } from "./images/create-image-generator.ts";
 import { createImageStorage } from "./images/create-image-storage.ts";
@@ -22,6 +22,7 @@ import { getCreationUseCase } from "../usecase/get-creation.ts";
 import { listScrapsUseCase } from "../usecase/list-scraps.ts";
 import { listGenerationsUseCase } from "../usecase/list-generations.ts";
 import { listCreationsUseCase } from "../usecase/list-creations.ts";
+import { registerUseCase } from "../usecase/register.ts";
 import { signInUseCase } from "../usecase/sign-in.ts";
 import { getUserSettingsUseCase } from "../usecase/get-user-settings.ts";
 import { updateUserSettingsUseCase } from "../usecase/update-user-settings.ts";
@@ -37,14 +38,11 @@ const settings = new PrismaUserSettingsRepository(prisma);
 const storage = createImageStorage(logger);
 const generator = createImageGenerator(env, storage, logger);
 
-const authenticator = new MockAuthenticator({
-  username: env.mockUsername,
-  password: env.mockPassword,
-  userId: "mock-user",
-});
+const auth = new BetterAuthGateway();
 
 export const useCases = {
-  signIn: signInUseCase({ authenticator, logger }),
+  signIn: signInUseCase({ auth, logger }),
+  register: registerUseCase({ auth, logger }),
   getUserSettings: getUserSettingsUseCase({ settings }),
   updateUserSettings: updateUserSettingsUseCase({ settings, logger }),
   listScraps: listScrapsUseCase({ scraps }),
